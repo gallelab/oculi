@@ -1,0 +1,31 @@
+# Python / CI scratch & virtualenvs
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Downloaded raw media & large intermediate model exports (never shipped in git)
+eval/raw_media/
+eval/local/*
+!eval/local/.gitkeep
+build_artifacts/
+tmp_export/
+
+# Android / Gradle (for Slice 1+)
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

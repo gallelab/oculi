@@ -1,0 +1,7 @@
+old_name,new_name,relation,source
+Milvago chimachima,Daptrius chimachima,rename,SACC/eBird 2023 generic merger of Milvago into Daptrius (Fuchs et al.)
+Troglodytes aedon,Troglodytes musculus,split,eBird/Clements 2024 House Wren split; only Southern House Wren (T. musculus) occurs in Valle del Cauca
+Tangara vitriolina,Stilpnia vitriolina,rename,SACC/eBird generic split of Tangara into Stilpnia
+Buteo magnirostris,Rupornis magnirostris,rename,SACC/eBird resurrection of Rupornis for Roadside Hawk
+Tabebuia chrysantha,Handroanthus chrysanthus,rename,Grose & Olmstead 2007 Bignoniaceae generic revision
+Rhinella marina,Rhinella horribilis,split,Acevedo et al. 2016 trans-Andean split; western Colombia populations are R. horribilis

@@ -1,0 +1,605 @@
+{
+  "Aglaiocercus coelestis|species": {
+    "gbif_bbox_count": 1195,
+    "gbif_canonical": "Aglaiocercus coelestis",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2476385,
+    "inat_rg_bbox_count": 19,
+    "nearest_note": ""
+  },
+  "Aglaiocercus kingii|species": {
+    "gbif_bbox_count": 4967,
+    "gbif_canonical": "Aglaiocercus kingii",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2476388,
+    "inat_rg_bbox_count": 174,
+    "nearest_note": ""
+  },
+  "Amazilia tzacatl|species": {
+    "gbif_bbox_count": 15615,
+    "gbif_canonical": "Amazilia tzacatl",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2476441,
+    "inat_rg_bbox_count": 162,
+    "nearest_note": ""
+  },
+  "Anartia amathea|species": {
+    "gbif_bbox_count": 273,
+    "gbif_canonical": "Anartia amathea",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5128011,
+    "inat_rg_bbox_count": 374,
+    "nearest_note": ""
+  },
+  "Andinobates bombetes|species": {
+    "gbif_bbox_count": 404,
+    "gbif_canonical": "Andinobates bombetes",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 7393394,
+    "inat_rg_bbox_count": 68,
+    "nearest_note": ""
+  },
+  "Apis mellifera|species": {
+    "gbif_bbox_count": 128,
+    "gbif_canonical": "Apis mellifera",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 1341976,
+    "inat_rg_bbox_count": 180,
+    "nearest_note": ""
+  },
+  "Atta cephalotes|species": {
+    "gbif_bbox_count": 220,
+    "gbif_canonical": "Atta cephalotes",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5035748,
+    "inat_rg_bbox_count": 112,
+    "nearest_note": ""
+  },
+  "Aulacorhynchus haematopygus|species": {
+    "gbif_bbox_count": 8960,
+    "gbif_canonical": "Aulacorhynchus haematopygus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5229025,
+    "inat_rg_bbox_count": 226,
+    "nearest_note": ""
+  },
+  "Baryphthengus martii|species": {
+    "gbif_bbox_count": 1400,
+    "gbif_canonical": "Baryphthengus martii",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2475270,
+    "inat_rg_bbox_count": 38,
+    "nearest_note": ""
+  },
+  "Brotogeris jugularis|species": {
+    "gbif_bbox_count": 2884,
+    "gbif_canonical": "Brotogeris jugularis",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2479563,
+    "inat_rg_bbox_count": 58,
+    "nearest_note": ""
+  },
+  "Caligo|genus": {
+    "gbif_bbox_count": 79,
+    "gbif_canonical": "Caligo",
+    "gbif_rank": "genus",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 1918071,
+    "inat_rg_bbox_count": 64,
+    "nearest_note": ""
+  },
+  "Cecropia|genus": {
+    "gbif_bbox_count": 319,
+    "gbif_canonical": "Cecropia",
+    "gbif_rank": "genus",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2984472,
+    "inat_rg_bbox_count": 20,
+    "nearest_note": ""
+  },
+  "Ceiba pentandra|species": {
+    "gbif_bbox_count": 70,
+    "gbif_canonical": "Ceiba pentandra",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5406697,
+    "inat_rg_bbox_count": 17,
+    "nearest_note": ""
+  },
+  "Chlorochrysa nitidissima|species": {
+    "gbif_bbox_count": 5292,
+    "gbif_canonical": "Chlorochrysa nitidissima",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5230597,
+    "inat_rg_bbox_count": 267,
+    "nearest_note": ""
+  },
+  "Chlorophanes spiza|species": {
+    "gbif_bbox_count": 14565,
+    "gbif_canonical": "Chlorophanes spiza",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5230641,
+    "inat_rg_bbox_count": 535,
+    "nearest_note": ""
+  },
+  "Coereba flaveola|species": {
+    "gbif_bbox_count": 18867,
+    "gbif_canonical": "Coereba flaveola",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2493744,
+    "inat_rg_bbox_count": 180,
+    "nearest_note": ""
+  },
+  "Craugastor raniformis|species": {
+    "gbif_bbox_count": 272,
+    "gbif_canonical": "Craugastor raniformis",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2430739,
+    "inat_rg_bbox_count": 12,
+    "nearest_note": ""
+  },
+  "Crotophaga ani|species": {
+    "gbif_bbox_count": 10936,
+    "gbif_canonical": "Crotophaga ani",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2496209,
+    "inat_rg_bbox_count": 121,
+    "nearest_note": ""
+  },
+  "Cyanerpes cyaneus|species": {
+    "gbif_bbox_count": 201,
+    "gbif_canonical": "Cyanerpes cyaneus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2488890,
+    "inat_rg_bbox_count": 3,
+    "nearest_note": ""
+  },
+  "Danaus plexippus|species": {
+    "gbif_bbox_count": 71,
+    "gbif_canonical": "Danaus plexippus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5133088,
+    "inat_rg_bbox_count": 59,
+    "nearest_note": ""
+  },
+  "Daptrius chimachima|species": {
+    "gbif_bbox_count": 16907,
+    "gbif_canonical": "Daptrius",
+    "gbif_rank": "genus",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2481072,
+    "inat_rg_bbox_count": 394,
+    "nearest_note": ""
+  },
+  "Delonix regia|species": {
+    "gbif_bbox_count": 22,
+    "gbif_canonical": "Delonix regia",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2956176,
+    "inat_rg_bbox_count": 10,
+    "nearest_note": ""
+  },
+  "Dendropsophus columbianus|species": {
+    "gbif_bbox_count": 181,
+    "gbif_canonical": "Dendropsophus columbianus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2428577,
+    "inat_rg_bbox_count": 72,
+    "nearest_note": ""
+  },
+  "Erythrina poeppigiana|species": {
+    "gbif_bbox_count": 24,
+    "gbif_canonical": "Erythrina poeppigiana",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5349755,
+    "inat_rg_bbox_count": 3,
+    "nearest_note": ""
+  },
+  "Espadarana prosoblepon|species": {
+    "gbif_bbox_count": 68,
+    "gbif_canonical": "Espadarana prosoblepon",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 9132909,
+    "inat_rg_bbox_count": 6,
+    "nearest_note": ""
+  },
+  "Eubucco bourcierii|species": {
+    "gbif_bbox_count": 11542,
+    "gbif_canonical": "Eubucco bourcierii",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2478979,
+    "inat_rg_bbox_count": 401,
+    "nearest_note": ""
+  },
+  "Forpus conspicillatus|species": {
+    "gbif_bbox_count": 9200,
+    "gbif_canonical": "Forpus conspicillatus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2479071,
+    "inat_rg_bbox_count": 106,
+    "nearest_note": ""
+  },
+  "Guadua angustifolia|species": {
+    "gbif_bbox_count": 187,
+    "gbif_canonical": "Guadua angustifolia",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 4155017,
+    "inat_rg_bbox_count": 10,
+    "nearest_note": ""
+  },
+  "Handroanthus chrysanthus|species": {
+    "gbif_bbox_count": 22,
+    "gbif_canonical": "Handroanthus chrysanthus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 6401337,
+    "inat_rg_bbox_count": 3,
+    "nearest_note": ""
+  },
+  "Heliconius|genus": {
+    "gbif_bbox_count": 788,
+    "gbif_canonical": "Heliconius",
+    "gbif_rank": "genus",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 1900140,
+    "inat_rg_bbox_count": 381,
+    "nearest_note": ""
+  },
+  "Leucostethus fraterdanieli|species": {
+    "gbif_bbox_count": 162,
+    "gbif_canonical": "Leucostethus fraterdanieli",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 10678845,
+    "inat_rg_bbox_count": 4,
+    "nearest_note": ""
+  },
+  "Milvago chimachima|species": {
+    "gbif_bbox_count": 680,
+    "gbif_canonical": "Milvago chimachima",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2481066,
+    "inat_rg_bbox_count": 394,
+    "nearest_note": ""
+  },
+  "Momotus aequatorialis|species": {
+    "gbif_bbox_count": 10520,
+    "gbif_canonical": "Momotus aequatorialis",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2475311,
+    "inat_rg_bbox_count": 254,
+    "nearest_note": ""
+  },
+  "Morpho|genus": {
+    "gbif_bbox_count": 51,
+    "gbif_canonical": "Morpho",
+    "gbif_rank": "genus",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 1909888,
+    "inat_rg_bbox_count": 39,
+    "nearest_note": ""
+  },
+  "Ocreatus underwoodii|species": {
+    "gbif_bbox_count": 7348,
+    "gbif_canonical": "Ocreatus underwoodii",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2476351,
+    "inat_rg_bbox_count": 289,
+    "nearest_note": ""
+  },
+  "Oophaga anchicayensis|species": {
+    "gbif_bbox_count": 10,
+    "gbif_canonical": "Oophaga anchicayensis",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 10002746,
+    "inat_rg_bbox_count": 24,
+    "nearest_note": ""
+  },
+  "Oophaga lehmanni|species": {
+    "gbif_bbox_count": 576,
+    "gbif_canonical": "Oophaga lehmanni",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2429146,
+    "inat_rg_bbox_count": 37,
+    "nearest_note": ""
+  },
+  "Ortalis columbiana|species": {
+    "gbif_bbox_count": 15319,
+    "gbif_canonical": "Ortalis columbiana",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5229460,
+    "inat_rg_bbox_count": 366,
+    "nearest_note": ""
+  },
+  "Pepsis|genus": {
+    "gbif_bbox_count": 2,
+    "gbif_canonical": "Pepsis",
+    "gbif_rank": "genus",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 1346073,
+    "inat_rg_bbox_count": 1,
+    "nearest_note": ""
+  },
+  "Pharomachrus auriceps|species": {
+    "gbif_bbox_count": 2140,
+    "gbif_canonical": "Pharomachrus auriceps",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2496720,
+    "inat_rg_bbox_count": 46,
+    "nearest_note": ""
+  },
+  "Phimosus infuscatus|species": {
+    "gbif_bbox_count": 9070,
+    "gbif_canonical": "Phimosus infuscatus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2480812,
+    "inat_rg_bbox_count": 242,
+    "nearest_note": ""
+  },
+  "Pitangus sulphuratus|species": {
+    "gbif_bbox_count": 19962,
+    "gbif_canonical": "Pitangus sulphuratus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2482755,
+    "inat_rg_bbox_count": 251,
+    "nearest_note": ""
+  },
+  "Pithecellobium dulce|species": {
+    "gbif_bbox_count": 709,
+    "gbif_canonical": "Pithecellobium dulce",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2962831,
+    "inat_rg_bbox_count": 5,
+    "nearest_note": ""
+  },
+  "Pristimantis|genus": {
+    "gbif_bbox_count": 3050,
+    "gbif_canonical": "Pristimantis",
+    "gbif_rank": "genus",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2424987,
+    "inat_rg_bbox_count": 163,
+    "nearest_note": ""
+  },
+  "Pyrocephalus rubinus|species": {
+    "gbif_bbox_count": 7632,
+    "gbif_canonical": "Pyrocephalus rubinus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2483647,
+    "inat_rg_bbox_count": 276,
+    "nearest_note": ""
+  },
+  "Pyroderus scutatus|species": {
+    "gbif_bbox_count": 86,
+    "gbif_canonical": "Pyroderus scutatus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2486243,
+    "inat_rg_bbox_count": 0,
+    "nearest_note": ""
+  },
+  "Quesada gigas|species": {
+    "gbif_bbox_count": 2,
+    "gbif_canonical": "Quesada gigas",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 8226593,
+    "inat_rg_bbox_count": 4,
+    "nearest_note": ""
+  },
+  "Ramphastos ambiguus|species": {
+    "gbif_bbox_count": 2395,
+    "gbif_canonical": "Ramphastos ambiguus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2478779,
+    "inat_rg_bbox_count": 45,
+    "nearest_note": ""
+  },
+  "Ramphocelus flammigerus|species": {
+    "gbif_bbox_count": 18606,
+    "gbif_canonical": "Ramphocelus flammigerus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2488439,
+    "inat_rg_bbox_count": 471,
+    "nearest_note": ""
+  },
+  "Rhinella horribilis|species": {
+    "gbif_bbox_count": 165,
+    "gbif_canonical": "Rhinella horribilis",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 10892611,
+    "inat_rg_bbox_count": 122,
+    "nearest_note": ""
+  },
+  "Rupicola peruvianus|species": {
+    "gbif_bbox_count": 1868,
+    "gbif_canonical": "Rupicola peruvianus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5230374,
+    "inat_rg_bbox_count": 97,
+    "nearest_note": ""
+  },
+  "Rupornis magnirostris|species": {
+    "gbif_bbox_count": 12970,
+    "gbif_canonical": "Rupornis magnirostris",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5844398,
+    "inat_rg_bbox_count": 149,
+    "nearest_note": ""
+  },
+  "Samanea saman|species": {
+    "gbif_bbox_count": 271,
+    "gbif_canonical": "Samanea saman",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2972960,
+    "inat_rg_bbox_count": 19,
+    "nearest_note": ""
+  },
+  "Spathodea campanulata|species": {
+    "gbif_bbox_count": 115,
+    "gbif_canonical": "Spathodea campanulata",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 3172574,
+    "inat_rg_bbox_count": 37,
+    "nearest_note": ""
+  },
+  "Stilpnia vitriolina|species": {
+    "gbif_bbox_count": 16333,
+    "gbif_canonical": "Stilpnia vitriolina",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 11081628,
+    "inat_rg_bbox_count": 215,
+    "nearest_note": ""
+  },
+  "Syagrus sancona|species": {
+    "gbif_bbox_count": 114,
+    "gbif_canonical": "Syagrus sancona",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5293840,
+    "inat_rg_bbox_count": 11,
+    "nearest_note": ""
+  },
+  "Tabebuia rosea|species": {
+    "gbif_bbox_count": 214,
+    "gbif_canonical": "Tabebuia rosea",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 3172537,
+    "inat_rg_bbox_count": 4,
+    "nearest_note": ""
+  },
+  "Tangara arthus|species": {
+    "gbif_bbox_count": 16264,
+    "gbif_canonical": "Tangara arthus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2488179,
+    "inat_rg_bbox_count": 323,
+    "nearest_note": ""
+  },
+  "Tangara gyrola|species": {
+    "gbif_bbox_count": 5461,
+    "gbif_canonical": "Tangara gyrola",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2488114,
+    "inat_rg_bbox_count": 59,
+    "nearest_note": ""
+  },
+  "Thraupis episcopus|species": {
+    "gbif_bbox_count": 29533,
+    "gbif_canonical": "Thraupis episcopus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2488602,
+    "inat_rg_bbox_count": 361,
+    "nearest_note": ""
+  },
+  "Thraupis palmarum|species": {
+    "gbif_bbox_count": 19636,
+    "gbif_canonical": "Thraupis palmarum",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 9436876,
+    "inat_rg_bbox_count": 200,
+    "nearest_note": ""
+  },
+  "Todirostrum cinereum|species": {
+    "gbif_bbox_count": 12270,
+    "gbif_canonical": "Todirostrum cinereum",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2483274,
+    "inat_rg_bbox_count": 68,
+    "nearest_note": ""
+  },
+  "Troglodytes musculus|species": {
+    "gbif_bbox_count": 20003,
+    "gbif_canonical": "Troglodytes musculus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 8346347,
+    "inat_rg_bbox_count": 104,
+    "nearest_note": ""
+  },
+  "Tyrannus melancholicus|species": {
+    "gbif_bbox_count": 23124,
+    "gbif_canonical": "Tyrannus melancholicus",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5229662,
+    "inat_rg_bbox_count": 224,
+    "nearest_note": ""
+  },
+  "Vanellus chilensis|species": {
+    "gbif_bbox_count": 12043,
+    "gbif_canonical": "Vanellus chilensis",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 5229146,
+    "inat_rg_bbox_count": 188,
+    "nearest_note": ""
+  },
+  "Xylocopa|genus": {
+    "gbif_bbox_count": 27,
+    "gbif_canonical": "Xylocopa",
+    "gbif_rank": "genus",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 1342048,
+    "inat_rg_bbox_count": 18,
+    "nearest_note": ""
+  },
+  "Zenaida auriculata|species": {
+    "gbif_bbox_count": 17358,
+    "gbif_canonical": "Zenaida auriculata",
+    "gbif_rank": "species",
+    "gbif_status": "ACCEPTED",
+    "gbif_usage_key": 2495358,
+    "inat_rg_bbox_count": 233,
+    "nearest_note": ""
+  }
+}

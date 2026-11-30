@@ -1,0 +1,54 @@
+name: Validate Data & Slice 0 Scripts
+
+on:
+  push:
+    branches: [main, "slice-*", "export-*"]
+  pull_request:
+
+concurrency:
+  group: validate-data-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Taxonomy, Perch Map, eBird Schema & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-validate.txt
+
+      - name: Install lightweight validation & DSP test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-validate.txt "numpy>=2.0,<3.0" "scipy>=1.14,<2.0"
+
+      - name: Compile-check all Slice 0 scripts
+        run: python -m py_compile scripts/*.py
+
+      - name: Validate checklist against cached GBIF/eBird/iNat evidence & species templates
+        env:
+          PYTHONPATH: scripts
+        run: python scripts/validate_taxonomy.py --offline-cache-only
+
+      - name: Verify Perch 2.0 label map & binary asset parity
+        env:
+          PYTHONPATH: scripts
+        run: python scripts/build_perch_map.py
+
+      - name: Verify official eBird Record Format (Extended) column derivation
+        env:
+          PYTHONPATH: scripts
+        run: python scripts/fetch_ebird_template.py --use-cache
+
+      - name: Run Slice 0 pytest suite
+        run: pytest -v tests/test_slice0_pipeline.py
+
+      - name: Ensure generated binary/JSON assets match committed files
+        run: git diff --exit-code app/src/main/assets/ data/checklist_valle.csv

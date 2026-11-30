@@ -1,0 +1,1138 @@
+{
+  "schema_version": 1,
+  "perch_total_classes": 14795,
+  "checklist_taxa_count": 66,
+  "perch_sound_supported_count": 44,
+  "flagged_splits_count": 2,
+  "entries": [
+    {
+      "slug": "pitangus-sulphuratus",
+      "scientific_name": "Pitangus sulphuratus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        10505
+      ],
+      "perch_labels": [
+        "Pitangus sulphuratus"
+      ],
+      "perch_ebird2021_codes": [
+        "grekis"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "tyrannus-melancholicus",
+      "scientific_name": "Tyrannus melancholicus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        14204
+      ],
+      "perch_labels": [
+        "Tyrannus melancholicus"
+      ],
+      "perch_ebird2021_codes": [
+        "trokin"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "thraupis-episcopus",
+      "scientific_name": "Thraupis episcopus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        13681
+      ],
+      "perch_labels": [
+        "Thraupis episcopus"
+      ],
+      "perch_ebird2021_codes": [
+        "bugtan"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "thraupis-palmarum",
+      "scientific_name": "Thraupis palmarum",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        13684
+      ],
+      "perch_labels": [
+        "Thraupis palmarum"
+      ],
+      "perch_ebird2021_codes": [
+        "paltan1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "ramphocelus-flammigerus",
+      "scientific_name": "Ramphocelus flammigerus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        11867
+      ],
+      "perch_labels": [
+        "Ramphocelus flammigerus"
+      ],
+      "perch_ebird2021_codes": [
+        "flrtan1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "stilpnia-vitriolina",
+      "scientific_name": "Stilpnia vitriolina",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        13037
+      ],
+      "perch_labels": [
+        "Stilpnia vitriolina"
+      ],
+      "perch_ebird2021_codes": [
+        "scrtan1"
+      ],
+      "mapping_mode": "rename",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "pyrocephalus-rubinus",
+      "scientific_name": "Pyrocephalus rubinus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        11759
+      ],
+      "perch_labels": [
+        "Pyrocephalus rubinus"
+      ],
+      "perch_ebird2021_codes": [
+        "verfly"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "crotophaga-ani",
+      "scientific_name": "Crotophaga ani",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        3672
+      ],
+      "perch_labels": [
+        "Crotophaga ani"
+      ],
+      "perch_ebird2021_codes": [
+        "smbani"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "vanellus-chilensis",
+      "scientific_name": "Vanellus chilensis",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        14313
+      ],
+      "perch_labels": [
+        "Vanellus chilensis"
+      ],
+      "perch_ebird2021_codes": [
+        "soulap1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "phimosus-infuscatus",
+      "scientific_name": "Phimosus infuscatus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        10125
+      ],
+      "perch_labels": [
+        "Phimosus infuscatus"
+      ],
+      "perch_ebird2021_codes": [
+        "bafibi1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "daptrius-chimachima",
+      "scientific_name": "Daptrius chimachima",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        3980
+      ],
+      "perch_labels": [
+        "Daptrius chimachima"
+      ],
+      "perch_ebird2021_codes": [
+        "yehcar1"
+      ],
+      "mapping_mode": "rename",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "rupornis-magnirostris",
+      "scientific_name": "Rupornis magnirostris",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        12204
+      ],
+      "perch_labels": [
+        "Rupornis magnirostris"
+      ],
+      "perch_ebird2021_codes": [
+        "roahaw"
+      ],
+      "mapping_mode": "rename",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "amazilia-tzacatl",
+      "scientific_name": "Amazilia tzacatl",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        457
+      ],
+      "perch_labels": [
+        "Amazilia tzacatl"
+      ],
+      "perch_ebird2021_codes": [
+        "rtlhum"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "coereba-flaveola",
+      "scientific_name": "Coereba flaveola",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        3176
+      ],
+      "perch_labels": [
+        "Coereba flaveola"
+      ],
+      "perch_ebird2021_codes": [
+        "banana"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "troglodytes-musculus",
+      "scientific_name": "Troglodytes musculus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        13991,
+        13985
+      ],
+      "perch_labels": [
+        "Troglodytes musculus",
+        "Troglodytes aedon"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code",
+        "houwre"
+      ],
+      "mapping_mode": "explicit+split",
+      "flagged_split": true,
+      "notes": [
+        "Mapped from pre-split Perch label because a single daughter species occurs in Valle del Cauca"
+      ]
+    },
+    {
+      "slug": "zenaida-auriculata",
+      "scientific_name": "Zenaida auriculata",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        14625
+      ],
+      "perch_labels": [
+        "Zenaida auriculata"
+      ],
+      "perch_ebird2021_codes": [
+        "eardov1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "forpus-conspicillatus",
+      "scientific_name": "Forpus conspicillatus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        5189
+      ],
+      "perch_labels": [
+        "Forpus conspicillatus"
+      ],
+      "perch_ebird2021_codes": [
+        "spepar1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "brotogeris-jugularis",
+      "scientific_name": "Brotogeris jugularis",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        1766
+      ],
+      "perch_labels": [
+        "Brotogeris jugularis"
+      ],
+      "perch_ebird2021_codes": [
+        "orcpar"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "todirostrum-cinereum",
+      "scientific_name": "Todirostrum cinereum",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        13796
+      ],
+      "perch_labels": [
+        "Todirostrum cinereum"
+      ],
+      "perch_ebird2021_codes": [
+        "cotfly1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "chlorochrysa-nitidissima",
+      "scientific_name": "Chlorochrysa nitidissima",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        2687
+      ],
+      "perch_labels": [
+        "Chlorochrysa nitidissima"
+      ],
+      "perch_ebird2021_codes": [
+        "multan1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "rupicola-peruvianus",
+      "scientific_name": "Rupicola peruvianus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        12202
+      ],
+      "perch_labels": [
+        "Rupicola peruvianus"
+      ],
+      "perch_ebird2021_codes": [
+        "andcot1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "momotus-aequatorialis",
+      "scientific_name": "Momotus aequatorialis",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        8230
+      ],
+      "perch_labels": [
+        "Momotus aequatorialis"
+      ],
+      "perch_ebird2021_codes": [
+        "higmot1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "baryphthengus-martii",
+      "scientific_name": "Baryphthengus martii",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        1476
+      ],
+      "perch_labels": [
+        "Baryphthengus martii"
+      ],
+      "perch_ebird2021_codes": [
+        "rufmot1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "aulacorhynchus-haematopygus",
+      "scientific_name": "Aulacorhynchus haematopygus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        1383
+      ],
+      "perch_labels": [
+        "Aulacorhynchus haematopygus"
+      ],
+      "perch_ebird2021_codes": [
+        "crrtou1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "ramphastos-ambiguus",
+      "scientific_name": "Ramphastos ambiguus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        11855
+      ],
+      "perch_labels": [
+        "Ramphastos ambiguus"
+      ],
+      "perch_ebird2021_codes": [
+        "bkmtou1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "eubucco-bourcierii",
+      "scientific_name": "Eubucco bourcierii",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        4846
+      ],
+      "perch_labels": [
+        "Eubucco bourcierii"
+      ],
+      "perch_ebird2021_codes": [
+        "rehbar1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "tangara-arthus",
+      "scientific_name": "Tangara arthus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        13390
+      ],
+      "perch_labels": [
+        "Tangara arthus"
+      ],
+      "perch_ebird2021_codes": [
+        "goltan1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "tangara-gyrola",
+      "scientific_name": "Tangara gyrola",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        13402
+      ],
+      "perch_labels": [
+        "Tangara gyrola"
+      ],
+      "perch_ebird2021_codes": [
+        "bahtan1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "chlorophanes-spiza",
+      "scientific_name": "Chlorophanes spiza",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        2698
+      ],
+      "perch_labels": [
+        "Chlorophanes spiza"
+      ],
+      "perch_ebird2021_codes": [
+        "grehon1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "cyanerpes-cyaneus",
+      "scientific_name": "Cyanerpes cyaneus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        3791
+      ],
+      "perch_labels": [
+        "Cyanerpes cyaneus"
+      ],
+      "perch_ebird2021_codes": [
+        "relhon1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "aglaiocercus-kingii",
+      "scientific_name": "Aglaiocercus kingii",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        294
+      ],
+      "perch_labels": [
+        "Aglaiocercus kingii"
+      ],
+      "perch_ebird2021_codes": [
+        "lotsyl1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "aglaiocercus-coelestis",
+      "scientific_name": "Aglaiocercus coelestis",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        293
+      ],
+      "perch_labels": [
+        "Aglaiocercus coelestis"
+      ],
+      "perch_ebird2021_codes": [
+        "vitsyl1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "ocreatus-underwoodii",
+      "scientific_name": "Ocreatus underwoodii",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        9027
+      ],
+      "perch_labels": [
+        "Ocreatus underwoodii"
+      ],
+      "perch_ebird2021_codes": [
+        "bortai1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "pharomachrus-auriceps",
+      "scientific_name": "Pharomachrus auriceps",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        10055
+      ],
+      "perch_labels": [
+        "Pharomachrus auriceps"
+      ],
+      "perch_ebird2021_codes": [
+        "gohque1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "pyroderus-scutatus",
+      "scientific_name": "Pyroderus scutatus",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        11760
+      ],
+      "perch_labels": [
+        "Pyroderus scutatus"
+      ],
+      "perch_ebird2021_codes": [
+        "rerfru1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "ortalis-columbiana",
+      "scientific_name": "Ortalis columbiana",
+      "rank": "species",
+      "taxon_group": "birds",
+      "sound_supported": true,
+      "perch_indices": [
+        9353
+      ],
+      "perch_labels": [
+        "Ortalis columbiana"
+      ],
+      "perch_ebird2021_codes": [
+        "colcha1"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "rhinella-horribilis",
+      "scientific_name": "Rhinella horribilis",
+      "rank": "species",
+      "taxon_group": "frogs",
+      "sound_supported": true,
+      "perch_indices": [
+        12039
+      ],
+      "perch_labels": [
+        "Rhinella horribilis"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code"
+      ],
+      "mapping_mode": "explicit+split",
+      "flagged_split": true,
+      "notes": [
+        "Mapped from pre-split Perch label because a single daughter species occurs in Valle del Cauca"
+      ]
+    },
+    {
+      "slug": "dendropsophus-columbianus",
+      "scientific_name": "Dendropsophus columbianus",
+      "rank": "species",
+      "taxon_group": "frogs",
+      "sound_supported": true,
+      "perch_indices": [
+        4084
+      ],
+      "perch_labels": [
+        "Dendropsophus columbianus"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "andinobates-bombetes",
+      "scientific_name": "Andinobates bombetes",
+      "rank": "species",
+      "taxon_group": "frogs",
+      "sound_supported": true,
+      "perch_indices": [
+        690
+      ],
+      "perch_labels": [
+        "Andinobates bombetes"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "oophaga-lehmanni",
+      "scientific_name": "Oophaga lehmanni",
+      "rank": "species",
+      "taxon_group": "frogs",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "none",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "oophaga-anchicayensis",
+      "scientific_name": "Oophaga anchicayensis",
+      "rank": "species",
+      "taxon_group": "frogs",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "none",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "craugastor-raniformis",
+      "scientific_name": "Craugastor raniformis",
+      "rank": "species",
+      "taxon_group": "frogs",
+      "sound_supported": true,
+      "perch_indices": [
+        3568
+      ],
+      "perch_labels": [
+        "Craugastor raniformis"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "espadarana-prosoblepon",
+      "scientific_name": "Espadarana prosoblepon",
+      "rank": "species",
+      "taxon_group": "frogs",
+      "sound_supported": true,
+      "perch_indices": [
+        4832
+      ],
+      "perch_labels": [
+        "Espadarana prosoblepon"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "leucostethus-fraterdanieli",
+      "scientific_name": "Leucostethus fraterdanieli",
+      "rank": "species",
+      "taxon_group": "frogs",
+      "sound_supported": true,
+      "perch_indices": [
+        7136
+      ],
+      "perch_labels": [
+        "Leucostethus fraterdanieli"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "pristimantis",
+      "scientific_name": "Pristimantis",
+      "rank": "genus",
+      "taxon_group": "frogs",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "genus_local_probe_only",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "atta-cephalotes",
+      "scientific_name": "Atta cephalotes",
+      "rank": "species",
+      "taxon_group": "insects",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "morpho",
+      "scientific_name": "Morpho",
+      "rank": "genus",
+      "taxon_group": "insects",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "heliconius",
+      "scientific_name": "Heliconius",
+      "rank": "genus",
+      "taxon_group": "insects",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "danaus-plexippus",
+      "scientific_name": "Danaus plexippus",
+      "rank": "species",
+      "taxon_group": "insects",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "anartia-amathea",
+      "scientific_name": "Anartia amathea",
+      "rank": "species",
+      "taxon_group": "insects",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "caligo",
+      "scientific_name": "Caligo",
+      "rank": "genus",
+      "taxon_group": "insects",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "apis-mellifera",
+      "scientific_name": "Apis mellifera",
+      "rank": "species",
+      "taxon_group": "insects",
+      "sound_supported": true,
+      "perch_indices": [
+        952
+      ],
+      "perch_labels": [
+        "Apis mellifera"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "xylocopa",
+      "scientific_name": "Xylocopa",
+      "rank": "genus",
+      "taxon_group": "insects",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "quesada-gigas",
+      "scientific_name": "Quesada gigas",
+      "rank": "species",
+      "taxon_group": "insects",
+      "sound_supported": true,
+      "perch_indices": [
+        11813
+      ],
+      "perch_labels": [
+        "Quesada gigas"
+      ],
+      "perch_ebird2021_codes": [
+        "no_ebird_code"
+      ],
+      "mapping_mode": "exact",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "pepsis",
+      "scientific_name": "Pepsis",
+      "rank": "genus",
+      "taxon_group": "insects",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "handroanthus-chrysanthus",
+      "scientific_name": "Handroanthus chrysanthus",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "tabebuia-rosea",
+      "scientific_name": "Tabebuia rosea",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "samanea-saman",
+      "scientific_name": "Samanea saman",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "ceiba-pentandra",
+      "scientific_name": "Ceiba pentandra",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "pithecellobium-dulce",
+      "scientific_name": "Pithecellobium dulce",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "cecropia",
+      "scientific_name": "Cecropia",
+      "rank": "genus",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "erythrina-poeppigiana",
+      "scientific_name": "Erythrina poeppigiana",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "spathodea-campanulata",
+      "scientific_name": "Spathodea campanulata",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "delonix-regia",
+      "scientific_name": "Delonix regia",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "guadua-angustifolia",
+      "scientific_name": "Guadua angustifolia",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    },
+    {
+      "slug": "syagrus-sancona",
+      "scientific_name": "Syagrus sancona",
+      "rank": "species",
+      "taxon_group": "trees",
+      "sound_supported": false,
+      "perch_indices": [],
+      "perch_labels": [],
+      "perch_ebird2021_codes": [],
+      "mapping_mode": "non_vocal_or_local_probe",
+      "flagged_split": false,
+      "notes": []
+    }
+  ]
+}

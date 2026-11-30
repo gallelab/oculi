@@ -1,0 +1,31 @@
+{
+  "format": "eBird Record Format (Extended)",
+  "source_article_url": "https://support.ebird.org/en/support/solutions/articles/48000907878-upload-spreadsheet-data-to-ebird",
+  "template_url": "https://support.ebird.org/helpdesk/attachments/48005421473",
+  "template_sha256": "240420ec03c6300961543ec4ae7e091c5f7fe7b96e8ebd39071e480ebce8faad",
+  "header_included_in_export": false,
+  "max_file_bytes": 1000000,
+  "default_protocol": "Incidental",
+  "default_comment": "ID asistida por IA (Oculi)",
+  "columns": [
+    "Common Name",
+    "Genus",
+    "Species",
+    "Number",
+    "Species Comments",
+    "Location Name",
+    "Latitude",
+    "Longitude",
+    "Date",
+    "Start Time",
+    "State/Province",
+    "Country Code",
+    "Protocol",
+    "Number of Observers",
+    "Duration",
+    "All observations reported?",
+    "Effort Distance Miles",
+    "Effort area acres",
+    "Submission Comments"
+  ]
+}

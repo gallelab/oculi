@@ -1,0 +1,15 @@
+* text=auto
+gradlew text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.csv text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.bin binary
+*.onnx binary
+*.pmtiles binary
+*.pbf binary
+*.png binary
+*.wav binary

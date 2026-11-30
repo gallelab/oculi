@@ -1,0 +1,346 @@
+name: Export & Publish Oculi Models (Slice 0)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Pipeline mode: 'full' (all models + PMTiles) or 'retrain_heads' (fast head/probe update)"
+        required: true
+        default: "full"
+        type: choice
+        options:
+          - full
+          - retrain_heads
+      protomaps_build:
+        description: "Protomaps v4 planet build YYYYMMDD"
+        required: true
+        default: "20261128"
+        type: string
+      max_photos_per_taxon:
+        description: "Max research-grade training photos fetched per taxon"
+        required: true
+        default: "45"
+        type: string
+      force_ship_pro:
+        description: "Force shipping PRO tier alongside BASIC regardless of accuracy delta"
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches: [main]
+    paths:
+      - "data/photos/**"
+      - "data/audio/**"
+      - "!data/photos/.gitkeep"
+      - "!data/audio/.gitkeep"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: export-models-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare-and-map:
+    name: 1. Validate Taxonomy, Extract PMTiles & Harvest Datasets
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      effective_mode: ${{ steps.mode_step.outputs.effective_mode }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine effective pipeline mode
+        id: mode_step
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "effective_mode=retrain_heads" >> "$GITHUB_OUTPUT"
+          else
+            echo "effective_mode=${{ inputs.mode || 'full' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify required CI secrets are configured
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          XENO_CANTO_API_KEY: ${{ secrets.XENO_CANTO_API_KEY }}
+        run: |
+          missing=0
+          for var in HF_TOKEN KAGGLE_USERNAME KAGGLE_KEY XENO_CANTO_API_KEY; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Required repository secret $var is empty."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install system audio libs & Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3.0" "torchvision>=0.21,<1.0"
+          pip install -r requirements-ci.txt
+
+      - name: Validate checklist, Perch map & official eBird template
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python scripts/validate_taxonomy.py --offline-cache-only
+          python scripts/build_perch_map.py
+          python scripts/fetch_ebird_template.py --use-cache
+
+      - name: Extract PMTiles basemap & offline glyphs/sprites
+        if: steps.mode_step.outputs.effective_mode == 'full'
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python scripts/extract_pmtiles.py \
+            --protomaps-build "${{ inputs.protomaps_build || '20261128' }}" \
+            --out-dir build_artifacts/maps
+
+      - name: Harvest open-licensed photos & Colombian audio datasets
+        env:
+          PYTHONPATH: scripts
+          XENO_CANTO_API_KEY: ${{ secrets.XENO_CANTO_API_KEY }}
+        run: |
+          python scripts/fetch_datasets.py \
+            --modality all \
+            --max-photos-per-taxon "${{ inputs.max_photos_per_taxon || '45' }}" \
+            --max-audio-per-taxon 16
+
+      - name: Upload datasets, manifests & map artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: slice0-stage1-data-and-maps
+          retention-days: 3
+          path: |
+            eval/manifests/
+            eval/raw_media/
+            eval/taxonomy_review.md
+            build_artifacts/maps/
+            app/src/main/assets/perch_map.bin
+            app/src/main/assets/perch_map_meta.json
+            app/src/main/assets/ebird_record_format_columns.json
+
+  vision-models:
+    name: 2. Vision Export, Quantization & Local Heads (BioCAP + BioCLIP 2 + DINOv2-S)
+    needs: prepare-and-map
+    if: needs.prepare-and-map.outputs.effective_mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3.0" "torchvision>=0.21,<1.0"
+          pip install -r requirements-ci.txt
+
+      - name: Download Stage 1 datasets
+        uses: actions/download-artifact@v4
+        with:
+          name: slice0-stage1-data-and-maps
+          path: .
+
+      - name: Export & quantize vision backbones + extract embeddings + tag plant organs
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python scripts/export_vision.py \
+            --photo-manifest eval/manifests/photo_dataset_manifest.csv \
+            --out-dir build_artifacts/vision
+
+      - name: Train temperature-scaled local vision heads & calibrate thresholds
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python scripts/train_vision_heads.py --vision-dir build_artifacts/vision
+
+      - name: Upload vision artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: slice0-stage2-vision
+          retention-days: 3
+          path: build_artifacts/vision/
+
+  audio-models:
+    name: 3. Perch 2.0 TF Parity, Headless Split, Colombia Rows & Audio Probes
+    needs: prepare-and-map
+    if: needs.prepare-and-map.outputs.effective_mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install system audio libs & Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3.0" "torchvision>=0.21,<1.0"
+          pip install -r requirements-ci.txt
+
+      - name: Download Stage 1 datasets
+        uses: actions/download-artifact@v4
+        with:
+          name: slice0-stage1-data-and-maps
+          path: .
+
+      - name: Run Perch parity vs TF perch_v2_cpu, extract headless & Colombia rows, train probes
+        env:
+          PYTHONPATH: scripts
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          python scripts/export_audio.py \
+            --audio-manifest eval/manifests/audio_dataset_manifest.csv \
+            --out-dir build_artifacts/audio
+
+      - name: Upload audio artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: slice0-stage3-audio
+          retention-days: 3
+          path: build_artifacts/audio/
+
+  publish-and-open-pr:
+    name: 4. Golden Vectors, Upload to HF (`gallelab/oculi-models`) & Open PR
+    needs: [prepare-and-map, vision-models, audio-models]
+    if: |
+      always() &&
+      needs.prepare-and-map.result == 'success' &&
+      (needs.vision-models.result == 'success' || needs.vision-models.result == 'skipped') &&
+      (needs.audio-models.result == 'success' || needs.audio-models.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install system audio libs & Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3.0" "torchvision>=0.21,<1.0"
+          pip install -r requirements-ci.txt
+
+      - name: Download Stage 1 artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: slice0-stage1-data-and-maps
+          path: .
+
+      - name: Download Stage 2 vision artifacts (full mode)
+        if: needs.prepare-and-map.outputs.effective_mode == 'full'
+        uses: actions/download-artifact@v4
+        with:
+          name: slice0-stage2-vision
+          path: build_artifacts/vision
+
+      - name: Download Stage 3 audio artifacts (full mode)
+        if: needs.prepare-and-map.outputs.effective_mode == 'full'
+        uses: actions/download-artifact@v4
+        with:
+          name: slice0-stage3-audio
+          path: build_artifacts/audio
+
+      - name: Run incremental head retraining (retrain_heads mode)
+        if: needs.prepare-and-map.outputs.effective_mode == 'retrain_heads'
+        env:
+          PYTHONPATH: scripts
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          XENO_CANTO_API_KEY: ${{ secrets.XENO_CANTO_API_KEY }}
+        run: python scripts/retrain_heads_incremental.py
+
+      - name: Generate golden vectors & publish Core Pack to Hugging Face (full mode)
+        if: needs.prepare-and-map.outputs.effective_mode == 'full'
+        env:
+          PYTHONPATH: scripts
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python scripts/generate_golden_vectors.py \
+            --vision-dir build_artifacts/vision \
+            --audio-dir build_artifacts/audio \
+            --out-dir app/src/main/assets/golden
+          EXTRA_ARGS=""
+          if [ "${{ inputs.force_ship_pro }}" = "true" ]; then
+            EXTRA_ARGS="--force-ship-pro"
+          fi
+          python scripts/publish_core_pack.py \
+            --vision-dir build_artifacts/vision \
+            --audio-dir build_artifacts/audio \
+            --map-dir build_artifacts/maps \
+            $EXTRA_ARGS
+
+      - name: Open or update Slice 0 Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="slice-0/models-and-manifest"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add \
+            app/src/main/assets/models_manifest.json \
+            app/src/main/assets/thresholds.json \
+            app/src/main/assets/perch_map.bin \
+            app/src/main/assets/perch_map_meta.json \
+            app/src/main/assets/ebird_record_format_columns.json \
+            app/src/main/assets/golden/ \
+            eval/report.md \
+            eval/taxonomy_review.md \
+            eval/manifests/ \
+            docs/STATUS.md
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Slice 0: publish Core Pack to gallelab/oculi-models and add manifest + eval report"
+          git push --force origin "$BRANCH"
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty' || true)
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" \
+              --title "Slice 0: Core Pack models, manifest, Perch map, PMTiles & evaluation report" \
+              --body-file eval/report.md || echo "::warning::Could not edit PR via GITHUB_TOKEN; branch $BRANCH is updated."
+          else
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "Slice 0: Core Pack models, manifest, Perch map, PMTiles & evaluation report" \
+              --body-file eval/report.md || echo "::warning::GitHub Actions PR creation is disabled in repo settings; branch $BRANCH is pushed and ready for PR."
+          fi
