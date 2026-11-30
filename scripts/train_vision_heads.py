@@ -137,9 +137,10 @@ def train_and_eval_single_space(
     keep_train = train_mask & np.isin(slugs, class_list)
     keep_val = val_mask & np.isin(slugs, class_list)
 
-    if int(np.sum(keep_train)) >= len(class_list) and len(class_list) >= 2:
+    y_tr_check = np.array([class_to_idx[s] for s in slugs[keep_train]], dtype=np.int64)
+    if int(np.sum(keep_train)) >= len(class_list) and len(class_list) >= 2 and len(np.unique(y_tr_check)) >= 2:
         X_tr = X[keep_train]
-        y_tr = np.array([class_to_idx[s] for s in slugs[keep_train]], dtype=np.int64)
+        y_tr = y_tr_check
         w_tr = sample_weights[keep_train]
 
         clf = LogisticRegression(

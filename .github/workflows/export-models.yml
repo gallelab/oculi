@@ -164,6 +164,7 @@ jobs:
       - name: Export & quantize vision backbones + extract embeddings + tag plant organs
         env:
           PYTHONPATH: scripts
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           python scripts/export_vision.py \
             --photo-manifest eval/manifests/photo_dataset_manifest.csv \

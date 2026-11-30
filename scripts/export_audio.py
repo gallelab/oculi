@@ -444,12 +444,58 @@ def train_local_audio_probes(
     probe_classes = probe_candidate_slugs + ["__ruido_otros__"]
     p_to_idx = {c: i for i, c in enumerate(probe_classes)}
 
+    # Ensure '__ruido_otros__' always has enough negative windows for the frog/insect probe:
+    # supplement with synthetic ambient/pink-noise windows and non-probe bird clips if < 8 negatives exist.
+    neg_count = int(np.sum((splits_arr == "train") & (slugs_arr == "__ruido_otros__")))
+    if neg_count < 8:
+        rng = np.random.default_rng(777)
+        extra_embs: list[np.ndarray] = []
+        extra_logits: list[np.ndarray] = []
+        extra_slugs: list[str] = []
+        extra_splits: list[str] = []
+        extra_weights: list[float] = []
+        extra_clips: list[str] = []
+        for si in range(8):
+            raw_noise = rng.standard_normal(160000).astype(np.float32)
+            # Smooth to pink-ish/ambient noise
+            kernel = np.ones(16, dtype=np.float32) / 16.0
+            ambient = np.convolve(raw_noise, kernel, mode="same").astype(np.float32)
+            win = preprocess_for_perch(ambient, orig_sr=32000)[0]
+            e, l = sess_full.run(["embedding", "label"], {"inputs": win[np.newaxis, :]})
+            e_norm = (e[0] / (np.linalg.norm(e[0]) + 1e-12)).astype(np.float32)
+            extra_embs.append(e_norm)
+            extra_logits.append(l[0].astype(np.float32))
+            extra_slugs.append("__ruido_otros__")
+            extra_splits.append("train" if si < 6 else "val")
+            extra_weights.append(1.0)
+            extra_clips.append(f"synth_noise_{si}")
+
+        # Also treat a subset of bird training windows as negatives for the frog/insect probe
+        bird_slugs = {r["slug"] for r in checklist_rows if r["taxon_group"] == "birds"}
+        bird_train_idxs = [
+            i for i in range(len(slugs_arr)) if splits_arr[i] == "train" and slugs_arr[i] in bird_slugs
+        ][:24]
+        for bi in bird_train_idxs:
+            extra_embs.append(X_all[bi])
+            extra_logits.append(L_all[bi])
+            extra_slugs.append("__ruido_otros__")
+            extra_splits.append("train")
+            extra_weights.append(0.5)
+            extra_clips.append(f"neg_bird_{bi}")
+
+        X_all = np.concatenate([X_all, np.stack(extra_embs, axis=0)], axis=0) if X_all.shape[0] > 0 else np.stack(extra_embs, axis=0)
+        L_all = np.concatenate([L_all, np.stack(extra_logits, axis=0)], axis=0) if L_all.shape[0] > 0 else np.stack(extra_logits, axis=0)
+        slugs_arr = np.concatenate([slugs_arr, np.array(extra_slugs, dtype=object)])
+        splits_arr = np.concatenate([splits_arr, np.array(extra_splits, dtype=object)])
+        weights_arr = np.concatenate([weights_arr, np.array(extra_weights, dtype=np.float32)])
+        clips_arr = np.concatenate([clips_arr, np.array(extra_clips, dtype=object)])
+
     train_mask = (splits_arr == "train") & np.isin(slugs_arr, probe_classes)
     val_mask = (splits_arr == "val") & np.isin(slugs_arr, probe_classes)
+    y_tr = np.array([p_to_idx[s] for s in slugs_arr[train_mask]], dtype=np.int64)
 
-    if int(np.sum(train_mask)) >= len(probe_classes) and len(probe_classes) >= 2:
+    if int(np.sum(train_mask)) >= len(probe_classes) and len(probe_classes) >= 2 and len(np.unique(y_tr)) >= 2:
         clf = LogisticRegression(C=3.0, max_iter=1000, solver="lbfgs")
-        y_tr = np.array([p_to_idx[s] for s in slugs_arr[train_mask]], dtype=np.int64)
         clf.fit(X_all[train_mask], y_tr, sample_weight=weights_arr[train_mask])
 
         W_p = np.zeros((len(probe_classes), 1536), dtype=np.float32)
