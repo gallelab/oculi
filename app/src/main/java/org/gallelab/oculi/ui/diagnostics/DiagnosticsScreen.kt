@@ -5,20 +5,30 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,8 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,11 +52,18 @@ import org.gallelab.oculi.ml.EpBenchmarkEntry
 import org.gallelab.oculi.ml.ExecutionProviderMode
 import org.gallelab.oculi.ml.GoldenSelfTestResult
 import org.gallelab.oculi.ml.StressCycleEntry
+import org.gallelab.oculi.ui.components.CircularIconButton
+import org.gallelab.oculi.ui.components.OfflinePill
+import org.gallelab.oculi.ui.theme.OculiMonoStyle
+import org.gallelab.oculi.ui.theme.OculiRadii
+import org.gallelab.oculi.ui.theme.OculiSpacing
+import org.gallelab.oculi.ui.theme.OculiTheme
 
 @Composable
 fun DiagnosticsScreen(
     app: OculiApp,
     settings: UserSettings,
+    onBack: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -62,66 +77,128 @@ fun DiagnosticsScreen(
 
     val totalRamMb = remember { app.diagnosticsRunner.deviceTotalRamMb() }
     val copiedToast = stringResource(R.string.diag_copied)
+    val isNight = OculiTheme.colors.isNightMode
+    val cardBorder = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(OculiSpacing.PageMargin),
+        verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterMd),
     ) {
-        Text(
-            text = stringResource(R.string.diag_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-        )
+        // Header with Back + Title + Offline Pill
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                modifier = Modifier.weight(1f),
+            ) {
+                if (onBack != null) {
+                    CircularIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.ficha_back),
+                        onClick = onBack,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.diag_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            OfflinePill()
+        }
 
-        // Device + ModelManager live status
-        Card(modifier = Modifier.fillMaxWidth()) {
+        // Device + ModelManager live status card
+        Surface(
+            shape = OculiRadii.Lg,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            shadowElevation = if (isNight) 0.dp else 2.dp,
+            border = cardBorder,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(OculiSpacing.GutterMd),
+                verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
             ) {
                 Text(
                     text = "${Build.MANUFACTURER} ${Build.MODEL}",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "ABI: ${Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"} · API ${Build.VERSION.SDK_INT} · RAM: $totalRamMb MB",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = OculiMonoStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = "Tier: ${settings.selectedTier.displayName} · Active sessions: ${managerState.activeSessionsCount} " +
                         "(loads=${managerState.totalLoads}, unloads=${managerState.totalUnloads}, lastLoad=${managerState.lastLoadTimeMs} ms)",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = OculiMonoStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = "PSS Total: ${"%.1f".format(pss.totalPssMb)} MB · Graphics: ${"%.1f".format(pss.graphicsPssMb)} MB · Native: ${"%.1f".format(pss.nativeHeapPssMb)} MB",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
+                    style = OculiMonoStyle,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }
 
-        // Preferred Execution Provider selector
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Preferred Execution Provider selector (Guayacán active chip)
+        Row(horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm)) {
             for (ep in ExecutionProviderMode.entries) {
+                val selected = settings.preferredEp == ep
                 FilterChip(
-                    selected = settings.preferredEp == ep,
+                    selected = selected,
                     onClick = { scope.launch { app.preferences.setPreferredEp(ep) } },
-                    label = { Text("EP: ${ep.name}") },
+                    shape = OculiRadii.Pill,
+                    leadingIcon = if (selected) {
+                        {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = OculiTheme.colors.guayacanContainer,
+                        selectedLabelColor = OculiTheme.colors.onGuayacanContainer,
+                        selectedLeadingIconColor = OculiTheme.colors.onGuayacanContainer,
+                    ),
+                    label = {
+                        Text(
+                            text = "EP: ${ep.name}",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                    modifier = Modifier.heightIn(min = OculiSpacing.MinTouchTarget),
                 )
             }
         }
 
-        // Action buttons
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Action buttons (Stitch pill buttons, min-h 52dp)
+        Column(verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm)) {
             OutlinedButton(
                 onClick = { pss = app.diagnosticsRunner.capturePss() },
-                modifier = Modifier.fillMaxWidth(),
+                shape = OculiRadii.Pill,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = OculiSpacing.MinTouchTarget),
             ) {
-                Text(stringResource(R.string.diag_refresh_pss))
+                Text(
+                    text = stringResource(R.string.diag_refresh_pss),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
 
             Button(
@@ -142,9 +219,19 @@ fun DiagnosticsScreen(
                     }
                 },
                 enabled = busyLabel == null,
-                modifier = Modifier.fillMaxWidth(),
+                shape = OculiRadii.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
             ) {
-                Text(stringResource(R.string.diag_run_ep_bench))
+                Text(
+                    text = stringResource(R.string.diag_run_ep_bench),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
 
             Button(
@@ -167,9 +254,19 @@ fun DiagnosticsScreen(
                     }
                 },
                 enabled = busyLabel == null,
-                modifier = Modifier.fillMaxWidth(),
+                shape = OculiRadii.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
             ) {
-                Text(stringResource(R.string.diag_run_stress))
+                Text(
+                    text = stringResource(R.string.diag_run_stress),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
 
             Button(
@@ -192,9 +289,19 @@ fun DiagnosticsScreen(
                     }
                 },
                 enabled = busyLabel == null,
-                modifier = Modifier.fillMaxWidth(),
+                shape = OculiRadii.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
             ) {
-                Text(stringResource(R.string.diag_run_golden))
+                Text(
+                    text = stringResource(R.string.diag_run_golden),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
 
             OutlinedButton(
@@ -210,29 +317,49 @@ fun DiagnosticsScreen(
                     cm.setPrimaryClip(ClipData.newPlainText("Oculi Diagnostics JSON", jsonText))
                     Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()
                 },
-                modifier = Modifier.fillMaxWidth(),
+                shape = OculiRadii.Pill,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = OculiSpacing.MinTouchTarget),
             ) {
-                Text(stringResource(R.string.diag_copy_json))
+                Text(
+                    text = stringResource(R.string.diag_copy_json),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         }
 
         busyLabel?.let { label ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
             ) {
-                CircularProgressIndicator()
-                Text(label)
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                Text(
+                    text = label,
+                    style = OculiMonoStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
 
         if (epBenchmarks.isNotEmpty()) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                shape = OculiRadii.Lg,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = if (isNight) 0.dp else 2.dp,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(OculiSpacing.GutterMd),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
                 ) {
-                    Text("CPU vs XNNPACK", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "CPU vs XNNPACK",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     for (entry in epBenchmarks) {
                         val line = if (entry.available) {
                             "${entry.epMode}: load=${entry.loadTimeMs}ms, infer=${"%.1f".format(entry.meanInferenceMs)}ms, " +
@@ -240,25 +367,39 @@ fun DiagnosticsScreen(
                         } else {
                             "${entry.epMode}: ${entry.error}"
                         }
-                        Text(line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                        Text(
+                            text = line,
+                            style = OculiMonoStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
         }
 
         if (stressCycles.isNotEmpty()) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                shape = OculiRadii.Lg,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = if (isNight) 0.dp else 2.dp,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(OculiSpacing.GutterMd),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
                 ) {
-                    Text("Load/Unload Stress (5x)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Load/Unload Stress (5x)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     for (c in stressCycles) {
                         Text(
                             text = "#${c.cycle}: load=${c.loadTimeMs}ms infer=${c.inferenceTimeMs}ms " +
                                 "pssAfterUnload=${"%.1f".format(c.pssAfterUnloadKb / 1024.0)}MB active=${c.activeSessionsAfterUnload}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
+                            style = OculiMonoStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -266,20 +407,26 @@ fun DiagnosticsScreen(
         }
 
         goldenResult?.let { g ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                shape = OculiRadii.Lg,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = if (isNight) 0.dp else 2.dp,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(OculiSpacing.GutterMd),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
                 ) {
                     Text(
                         text = "Golden Self-Test: ${g.status}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = g.detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
+                        style = OculiMonoStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
