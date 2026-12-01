@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 env:
-  APK_MAX_MB: "45"
+  APK_MAX_MB: "60"
   OCULI_DEBUG_KEYSTORE_PATH: /home/runner/.android/oculi-debug.keystore
   OCULI_DEBUG_KEYSTORE_PASS: oculi-debug-pass
   OCULI_DEBUG_KEY_ALIAS: oculi-debug

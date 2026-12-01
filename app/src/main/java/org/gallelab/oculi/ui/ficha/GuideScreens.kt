@@ -26,11 +26,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +41,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,12 +80,36 @@ import org.gallelab.oculi.ui.theme.OculiTheme
 @Composable
 fun ChecklistScreen(
     app: OculiApp,
+    collectionViewModel: org.gallelab.oculi.collection.CollectionViewModel? = null,
     onOpenFicha: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     val allEntries = remember { app.checklistRepository.getAll() }
+    val uiState = collectionViewModel?.uiState?.collectAsState()?.value
+    val exportDir = remember {
+        context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS)
+            ?: java.io.File(context.filesDir, "exports")
+    }
     ChecklistContent(
         allEntries = allEntries,
         onOpenFicha = onOpenFicha,
+        sightings = uiState?.sightings.orEmpty(),
+        exportMessage = uiState?.lastExportMessage,
+        onExportEBird = if (collectionViewModel != null) {
+            { collectionViewModel.exportEBird(exportDir) }
+        } else {
+            null
+        },
+        onExportDarwinCore = if (collectionViewModel != null) {
+            { collectionViewModel.exportDarwinCore(java.io.File(exportDir, "oculi_darwin_core.csv")) }
+        } else {
+            null
+        },
+        onDeleteSighting = if (collectionViewModel != null) {
+            { id -> collectionViewModel.deleteSighting(id) }
+        } else {
+            null
+        },
     )
 }
 
@@ -90,7 +117,13 @@ fun ChecklistScreen(
 fun ChecklistContent(
     allEntries: List<ChecklistEntry>,
     onOpenFicha: (String) -> Unit,
+    sightings: List<org.gallelab.oculi.data.collection.SightingEntity> = emptyList(),
+    exportMessage: String? = null,
+    onExportEBird: (() -> Unit)? = null,
+    onExportDarwinCore: (() -> Unit)? = null,
+    onDeleteSighting: ((Long) -> Unit)? = null,
 ) {
+    var showSightingsTab by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<TaxonGroup?>(null) }
 
@@ -236,16 +269,143 @@ fun ChecklistContent(
             }
         }
 
-        // 2-Column Square Species Grid (Stitch 5B)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
-            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
-            contentPadding = PaddingValues(bottom = OculiSpacing.GutterMd),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            items(filtered, key = { it.slug }) { entry ->
-                SpeciesGridCard(entry = entry, onClick = { onOpenFicha(entry.slug) })
+        if (onExportEBird != null && onExportDarwinCore != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+            ) {
+                Surface(
+                    onClick = { showSightingsTab = false },
+                    shape = OculiRadii.Pill,
+                    color = if (!showSightingsTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = if (!showSightingsTab) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).heightIn(min = 36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+                        Text(
+                            text = stringResource(R.string.collection_tab_guide, allEntries.size),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+                Surface(
+                    onClick = { showSightingsTab = true },
+                    shape = OculiRadii.Pill,
+                    color = if (showSightingsTab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = if (showSightingsTab) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).heightIn(min = 36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+                        Text(
+                            text = stringResource(R.string.collection_tab_sightings, sightings.size),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showSightingsTab && onExportEBird != null && onExportDarwinCore != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+            ) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onExportEBird,
+                    shape = OculiRadii.Pill,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = stringResource(R.string.collection_export_ebird),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onExportDarwinCore,
+                    shape = OculiRadii.Pill,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = stringResource(R.string.collection_export_dwc),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+            if (!exportMessage.isNullOrBlank()) {
+                Text(
+                    text = exportMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (sightings.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.collection_empty_sightings),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                androidx.compose.foundation.lazy.LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                    contentPadding = PaddingValues(bottom = OculiSpacing.GutterMd),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(sightings.size, key = { sightings[it].id }) { idx ->
+                        val s = sightings[idx]
+                        Surface(
+                            onClick = { onOpenFicha(s.slug) },
+                            shape = OculiRadii.Lg,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            shadowElevation = if (isNight) 0.dp else 2.dp,
+                            border = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(OculiSpacing.GutterMd),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = s.commonNameEs.ifBlank { s.scientificName },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = "${s.scientificName} · ${s.modality} (${s.tierUsed})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontStyle = FontStyle.Italic,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (onDeleteSighting != null) {
+                                    androidx.compose.material3.TextButton(onClick = { onDeleteSighting(s.id) }) {
+                                        Text("✕")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            // 2-Column Square Species Grid (Stitch 5B)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                contentPadding = PaddingValues(bottom = OculiSpacing.GutterMd),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(filtered, key = { it.slug }) { entry ->
+                    SpeciesGridCard(entry = entry, onClick = { onOpenFicha(entry.slug) })
+                }
             }
         }
     }
@@ -328,13 +488,87 @@ fun FichaScreen(
     slug: String,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     val entry = remember(slug) { app.checklistRepository.findBySlug(slug) }
     val ficha = remember(slug) { app.fichaRepository.loadFicha(slug) }
+    val qaViewModel = remember(slug) {
+        org.gallelab.oculi.qa.QaViewModel(app.intentRouter).apply { setActiveSlug(slug) }
+    }
+    val qaState by qaViewModel.uiState.collectAsState()
+    val ttsHelper = remember { org.gallelab.oculi.qa.OfflineTtsHelper(context).apply { warmup() } }
+    val voiceHelper = remember { org.gallelab.oculi.qa.VoiceInputHelper(context) }
+    var isListening by remember { mutableStateOf(false) }
+    var ttsBanner by remember { mutableStateOf<String?>(null) }
+    var showInstallVoiceButton by remember { mutableStateOf(false) }
+    var pendingMicCallback by remember { mutableStateOf<((String) -> Unit)?>(null) }
+
+    val audioPermLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val cb = pendingMicCallback
+        pendingMicCallback = null
+        if (granted && cb != null) {
+            voiceHelper.startListening(
+                onPartialOrFinalText = cb,
+                onStateChanged = { isListening = it },
+                onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() },
+            )
+        }
+    }
+
+    androidx.compose.runtime.DisposableEffect(ttsHelper, voiceHelper) {
+        onDispose {
+            ttsHelper.shutdown()
+            voiceHelper.stopListening()
+        }
+    }
+
     FichaContent(
         slug = slug,
         entry = entry,
         ficha = ficha,
         onBack = onBack,
+        qaMessages = qaState.history,
+        onSubmitQuestion = { q -> qaViewModel.submitQuery(q) },
+        onReadAloud = { text, lang ->
+            when (val res = ttsHelper.speak(text, lang)) {
+                is org.gallelab.oculi.qa.TtsSpeakResult.Speaking -> {
+                    ttsBanner = null
+                    showInstallVoiceButton = false
+                }
+                is org.gallelab.oculi.qa.TtsSpeakResult.MissingSpanishVoice -> {
+                    ttsBanner = res.message
+                    showInstallVoiceButton = true
+                }
+                is org.gallelab.oculi.qa.TtsSpeakResult.Unavailable -> {
+                    ttsBanner = res.message
+                    showInstallVoiceButton = false
+                }
+            }
+        },
+        onMicClick = { onText ->
+            val hasPerm = androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.RECORD_AUDIO,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (hasPerm) {
+                voiceHelper.startListening(
+                    onPartialOrFinalText = onText,
+                    onStateChanged = { isListening = it },
+                    onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() },
+                )
+            } else {
+                pendingMicCallback = onText
+                audioPermLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+            }
+        },
+        isListening = isListening,
+        ttsBanner = ttsBanner,
+        onInstallSpanishVoice = if (showInstallVoiceButton) {
+            { context.startActivity(org.gallelab.oculi.qa.OfflineTtsHelper.buildInstallVoiceIntent()) }
+        } else {
+            null
+        },
     )
 }
 
@@ -344,6 +578,13 @@ fun FichaContent(
     entry: ChecklistEntry?,
     ficha: SpeciesFicha,
     onBack: () -> Unit,
+    qaMessages: List<org.gallelab.oculi.qa.QaMessage> = emptyList(),
+    onSubmitQuestion: ((String) -> Unit)? = null,
+    onReadAloud: ((String, org.gallelab.oculi.qa.QaLanguage) -> Unit)? = null,
+    onMicClick: (((String) -> Unit) -> Unit)? = null,
+    isListening: Boolean = false,
+    ttsBanner: String? = null,
+    onInstallSpanishVoice: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var selectedTabIndex by remember(slug) { mutableIntStateOf(0) }
@@ -478,11 +719,17 @@ fun FichaContent(
                 // Floating Round "Leer en voz alta" Button (56dp = w-14 h-14)
                 Surface(
                     onClick = {
-                        if (!ficha.isGated) {
+                        val lastQa = qaMessages.lastOrNull()?.response
+                        val textToSpeak = lastQa?.answer
+                            ?: sections.getOrNull(safeIndex)?.body.orEmpty()
+                        val lang = lastQa?.language ?: org.gallelab.oculi.qa.QaLanguage.ES
+                        if (onReadAloud != null && textToSpeak.isNotBlank()) {
+                            onReadAloud(textToSpeak, lang)
+                        } else if (!ficha.isGated) {
                             Toast.makeText(context, readAloudHint, Toast.LENGTH_SHORT).show()
                         }
                     },
-                    enabled = !ficha.isGated,
+                    enabled = !ficha.isGated || qaMessages.isNotEmpty(),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = if (ficha.isGated) 0.40f else 1f),
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -642,6 +889,56 @@ fun FichaContent(
                         )
                     }
                 }
+
+                if (!ttsBanner.isNullOrBlank()) {
+                    Surface(
+                        shape = OculiRadii.Lg,
+                        color = OculiTheme.colors.warningContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(OculiSpacing.GutterMd),
+                            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                        ) {
+                            Text(
+                                text = ttsBanner,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OculiTheme.colors.onWarningContainer,
+                            )
+                            if (onInstallSpanishVoice != null) {
+                                androidx.compose.material3.TextButton(onClick = onInstallSpanishVoice) {
+                                    Text(text = stringResource(R.string.tts_install_voice))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (qaMessages.isNotEmpty()) {
+                    val latest = qaMessages.last()
+                    Surface(
+                        shape = OculiRadii.Lg,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                        border = cardBorder,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(OculiSpacing.GutterMd),
+                            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                        ) {
+                            Text(
+                                text = latest.query,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = latest.response.answer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -675,6 +972,7 @@ fun FichaContent(
                             onClick = {
                                 questionText = chipText
                                 jumpToSectionKeyword(*keywords)
+                                onSubmitQuestion?.invoke(chipText)
                             },
                             shape = OculiRadii.Pill,
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -708,7 +1006,11 @@ fun FichaContent(
                         onValueChange = { questionText = it },
                         placeholder = {
                             Text(
-                                text = stringResource(R.string.ficha_question_hint),
+                                text = if (isListening) {
+                                    stringResource(R.string.qa_mic_listening)
+                                } else {
+                                    stringResource(R.string.ficha_question_hint)
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.outline,
                             )
@@ -719,6 +1021,42 @@ fun FichaContent(
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        },
+                        trailingIcon = if (onSubmitQuestion != null) {
+                            {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (onMicClick != null) {
+                                        androidx.compose.material3.IconButton(
+                                            onClick = { onMicClick { transcript -> questionText = transcript } },
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Mic,
+                                                contentDescription = stringResource(R.string.qa_mic_listening),
+                                                tint = if (isListening) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                    if (questionText.isNotBlank()) {
+                                        androidx.compose.material3.IconButton(
+                                            onClick = {
+                                                val q = questionText.trim()
+                                                if (q.isNotEmpty()) {
+                                                    onSubmitQuestion(q)
+                                                    questionText = ""
+                                                }
+                                            },
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.Send,
+                                                contentDescription = stringResource(R.string.qa_ask_cta),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            null
                         },
                         singleLine = true,
                         shape = OculiRadii.Pill,

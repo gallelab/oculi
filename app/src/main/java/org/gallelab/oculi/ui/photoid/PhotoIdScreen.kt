@@ -53,6 +53,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -117,6 +118,7 @@ private data class SelectedPhotoItem(
 fun PhotoIdScreen(
     app: OculiApp,
     settings: UserSettings,
+    collectionViewModel: org.gallelab.oculi.collection.CollectionViewModel? = null,
     onOpenFicha: (String) -> Unit,
     onToggleNightMode: () -> Unit,
     onOpenListeningPreview: () -> Unit,
@@ -131,7 +133,9 @@ fun PhotoIdScreen(
     var lastInferenceMs by remember { mutableStateOf<Long?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var classification by remember { mutableStateOf<ClassificationResult?>(null) }
+    var lastPrimaryEmbedding by remember { mutableStateOf<FloatArray?>(null) }
     var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
+    val checklistEntries = remember { app.checklistRepository.getAll() }
 
     val artifacts = remember(settings.selectedTier) {
         app.resolveVisionArtifacts(settings.selectedTier)
@@ -695,6 +699,7 @@ fun IdentifiedResultView(
     inferenceMs: Long?,
     onBackToCamera: () -> Unit,
     onOpenFicha: (String) -> Unit,
+    onSaveSighting: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val top = result.top1 ?: return
@@ -902,7 +907,13 @@ fun IdentifiedResultView(
                     CircularIconButton(
                         icon = Icons.Filled.BookmarkAdd,
                         contentDescription = stringResource(R.string.photo_save_sighting_a11y),
-                        onClick = { Toast.makeText(context, saveHint, Toast.LENGTH_SHORT).show() },
+                        onClick = {
+                            if (onSaveSighting != null) {
+                                onSaveSighting()
+                            } else {
+                                Toast.makeText(context, saveHint, Toast.LENGTH_SHORT).show()
+                            }
+                        },
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         contentColor = MaterialTheme.colorScheme.primary,
                         size = 52.dp,
@@ -924,7 +935,10 @@ fun UncertainResultView(
     onBackToCamera: () -> Unit,
     onAddMissingOrganPhoto: (PlantOrgan) -> Unit,
     onOpenFicha: (String) -> Unit,
+    checklistEntries: List<org.gallelab.oculi.data.ChecklistEntry> = emptyList(),
+    onTeachOculi: ((String) -> Unit)? = null,
 ) {
+    var showTeachDialog by remember { mutableStateOf(false) }
     val isNight = OculiTheme.colors.isNightMode
     val cardBorder = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null
 
@@ -1079,6 +1093,67 @@ fun UncertainResultView(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
+
+        if (onTeachOculi != null && checklistEntries.isNotEmpty()) {
+            OutlinedButton(
+                onClick = { showTeachDialog = true },
+                shape = OculiRadii.Pill,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = OculiSpacing.GutterXs)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.teach_oculi_cta),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+
+    if (showTeachDialog && onTeachOculi != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showTeachDialog = false },
+            title = { Text(text = stringResource(R.string.teach_oculi_title)) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    for (entry in checklistEntries) {
+                        Surface(
+                            onClick = {
+                                onTeachOculi(entry.slug)
+                                showTeachDialog = false
+                            },
+                            shape = OculiRadii.Md,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = entry.commonNameEs.ifBlank { entry.scientificName },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    text = entry.scientificName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontStyle = FontStyle.Italic,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showTeachDialog = false }) {
+                    Text(text = stringResource(R.string.ficha_back))
+                }
+            },
+        )
     }
 }
 

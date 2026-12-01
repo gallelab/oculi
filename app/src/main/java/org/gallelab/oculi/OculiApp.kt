@@ -19,6 +19,7 @@ import org.gallelab.oculi.ml.DiagnosticsRunner
 import org.gallelab.oculi.ml.GoldenSelfTestRunner
 import org.gallelab.oculi.ml.ModelManager
 import org.gallelab.oculi.ml.OrtVisionEncoder
+import org.gallelab.oculi.ml.PersonalPrototypeStore
 import org.gallelab.oculi.ml.TextEmbeddingsData
 import org.gallelab.oculi.ml.VisionHeadData
 import org.gallelab.oculi.qa.IntentRouter
@@ -61,6 +62,8 @@ class OculiApp : Application() {
         private set
     lateinit var intentRouter: IntentRouter
         private set
+    lateinit var personalPrototypeStore: PersonalPrototypeStore
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -80,6 +83,9 @@ class OculiApp : Application() {
         intentRouter = IntentRouter(
             checklist = checklistRepository.getAll(),
             fichaLoader = { slug -> fichaRepository.loadFicha(slug) },
+        )
+        personalPrototypeStore = PersonalPrototypeStore(
+            java.io.File(noBackupFilesDir, "personal_prototypes"),
         )
     }
 

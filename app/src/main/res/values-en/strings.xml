@@ -163,4 +163,25 @@
     <string name="night_mode_timer_sample">00:03 / 00:05</string>
     <string name="night_mode_result_prefix">Frog:</string>
     <string name="night_mode_result_suffix">— listening…</string>
+
+    <!-- Slice 2: Offline Map, Sightings, Exports, Q&A + TTS, Teach Oculi -->
+    <string name="map_offline_title">Offline map · Valle del Cauca</string>
+    <string name="map_sightings_pinned">%1$d sightings saved</string>
+    <string name="map_open_collection">Open collection</string>
+    <string name="map_missing_pmtiles_title">Offline map not downloaded</string>
+    <string name="map_missing_pmtiles_body">Download the Core Pack to view the vector map for Cali, Km 18, Farallones, Dagua, and San Cipriano offline.</string>
+    <string name="map_download_pack_cta">Download Core Pack</string>
+    <string name="collection_tab_guide">Guide (%1$d)</string>
+    <string name="collection_tab_sightings">Sightings (%1$d)</string>
+    <string name="collection_export_ebird">Export eBird CSV</string>
+    <string name="collection_export_dwc">Export Darwin Core</string>
+    <string name="collection_empty_sightings">No saved sightings yet. Identify a species and tap «Save sighting».</string>
+    <string name="photo_sighting_saved">Sighting saved to My Collection</string>
+    <string name="teach_oculi_cta">Teach Oculi</string>
+    <string name="teach_oculi_title">Teach Oculi</string>
+    <string name="teach_oculi_saved">Personal prototype saved (%1$s) and exportable</string>
+    <string name="teach_oculi_export_bundle">Export bundle</string>
+    <string name="qa_ask_cta">Ask</string>
+    <string name="qa_mic_listening">Listening for question…</string>
+    <string name="tts_install_voice">Install Spanish voice</string>
 </resources>
