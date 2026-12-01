@@ -546,7 +546,9 @@ def main() -> None:
             f"(`{sub.get('non_animal_event_classes', 0)}` FSD50K non-animal classes, **{round(sub.get('size_bytes', 0)/(1024*1024), 2)} MB**).",
             f"- **Local Audio Probes**: `{len(audio_export['probes_and_eval']['probe_classes'])}` classes (`{', '.join(audio_export['probes_and_eval']['probe_classes'])}`).",
             f"- **Clip-level Audio Top-1 / Top-3 (All)**: BASIC = `{basic_a_top1:.4f}` / `{audio_export['probes_and_eval']['basic_audio_eval']['all']['top3']:.4f}` | "
-            f"PRO = `{pro_a_top1:.4f}` / `{audio_export['probes_and_eval']['pro_audio_eval']['all']['top3']:.4f}`.",
+            f"PRO = `{pro_a_top1:.4f}` / `{audio_export['probes_and_eval']['pro_audio_eval']['all']['top3']:.4f}` "
+            f"(Colombia geomask = `{audio_export['probes_and_eval'].get('pro_geomask_applied', True)}`, "
+            f"global vagrants = `{audio_export['probes_and_eval'].get('pro_allow_global_vagrants', False)}`).",
             f"- **Clip-level Audio Top-1 / Top-3 (Colombia Birds, n={basic_birds.get('n_clips', 0)})**: "
             f"BASIC = `{basic_birds.get('top1', 0.0):.4f}` / `{basic_birds.get('top3', 0.0):.4f}` | "
             f"PRO = `{pro_birds.get('top1', 0.0):.4f}` / `{pro_birds.get('top3', 0.0):.4f}`.",
