@@ -19,6 +19,8 @@ data class UserSettings(
     val selectedTier: ModelTier = ModelTier.BASIC,
     val preferredEp: ExecutionProviderMode = ExecutionProviderMode.CPU,
     val wifiOnlyDownloads: Boolean = true,
+    val nightModeEnabled: Boolean = false,
+    val enableFutureSlicePreviews: Boolean = false,
 )
 
 class AppPreferences(private val context: Context) {
@@ -27,6 +29,8 @@ class AppPreferences(private val context: Context) {
         val SELECTED_TIER = stringPreferencesKey("selected_tier")
         val PREFERRED_EP = stringPreferencesKey("preferred_ep")
         val WIFI_ONLY = booleanPreferencesKey("wifi_only_downloads")
+        val NIGHT_MODE = booleanPreferencesKey("night_mode_enabled")
+        val FUTURE_PREVIEWS = booleanPreferencesKey("enable_future_slice_previews")
     }
 
     val settingsFlow: Flow<UserSettings> = context.oculiDataStore.data.map { prefs ->
@@ -35,6 +39,8 @@ class AppPreferences(private val context: Context) {
             selectedTier = ModelTier.fromId(prefs[Keys.SELECTED_TIER] ?: ModelTier.BASIC.id),
             preferredEp = ExecutionProviderMode.fromName(prefs[Keys.PREFERRED_EP]),
             wifiOnlyDownloads = prefs[Keys.WIFI_ONLY] ?: true,
+            nightModeEnabled = prefs[Keys.NIGHT_MODE] ?: false,
+            enableFutureSlicePreviews = prefs[Keys.FUTURE_PREVIEWS] ?: false,
         )
     }
 
@@ -60,6 +66,18 @@ class AppPreferences(private val context: Context) {
     suspend fun setWifiOnlyDownloads(wifiOnly: Boolean) {
         context.oculiDataStore.edit { prefs ->
             prefs[Keys.WIFI_ONLY] = wifiOnly
+        }
+    }
+
+    suspend fun setNightModeEnabled(enabled: Boolean) {
+        context.oculiDataStore.edit { prefs ->
+            prefs[Keys.NIGHT_MODE] = enabled
+        }
+    }
+
+    suspend fun setEnableFutureSlicePreviews(enabled: Boolean) {
+        context.oculiDataStore.edit { prefs ->
+            prefs[Keys.FUTURE_PREVIEWS] = enabled
         }
     }
 }

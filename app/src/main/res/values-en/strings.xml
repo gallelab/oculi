@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Oculi</string>
-    <string name="app_subtitle">Offline field guide · Cali &amp; Valle del Cauca</string>
+    <string name="app_subtitle">Offline field guide for Valle del Cauca</string>
+    <string name="region_badge_valle">Valle del Cauca</string>
+    <string name="status_offline_pill">Offline</string>
 
-    <!-- Navigation -->
-    <string name="nav_photo_id">Photo ID</string>
+    <!-- Navigation (Stitch 4-tab bar) -->
+    <string name="nav_photo_id">Identify</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_collection">Collection</string>
+    <string name="nav_settings">Settings</string>
     <string name="nav_guide">Guide</string>
     <string name="nav_packs">Packs</string>
     <string name="nav_diagnostics">Diagnostics</string>
 
-    <!-- Tier Selection -->
+    <!-- Tier Selection / Welcome (Stitch 1B) -->
     <string name="tier_title">Choose your model profile</string>
     <string name="tier_subtitle" formatted="false">Oculi works 100% offline after downloading the Core Pack.</string>
+    <string name="tier_compatible_summary">%1$s tier — compatible with your phone</string>
+    <string name="tier_wifi_footnote">Wi-Fi only · works without internet afterward</string>
+    <string name="tier_change_level">Change tier</string>
+    <string name="tier_hide_levels">Hide tiers</string>
     <string name="tier_basic_title">BASIC (Recommended ≤ 300 MB)</string>
     <string name="tier_basic_desc">BioCAP ViT-B/16 INT8 + headless Perch 2.0 + offline map. Ideal for devices with ≥ 4 GB RAM.</string>
     <string name="tier_pro_title">PRO (&lt; 1 GB)</string>
@@ -21,34 +30,47 @@
     <string name="tier_continue">Continue</string>
     <string name="tier_device_ram">Total RAM: %1$.1f GB · CPU Benchmark: %2$d ms</string>
 
-    <!-- Downloader / Core Pack -->
+    <!-- Downloader / Core Pack (Stitch 1B / 1C) -->
     <string name="packs_title">Offline Core Pack</string>
-    <string name="packs_download_start">Download pack (%1$s)</string>
+    <string name="packs_download_start">Download guide (%1$s)</string>
     <string name="packs_download_cancel">Cancel download</string>
+    <string name="packs_downloading_title">Downloading guide (%1$s)</string>
+    <string name="packs_downloading_can_close">You can close the app</string>
     <string name="packs_download_channel_name">Oculi model downloads</string>
     <string name="packs_download_notif_title">Downloading Oculi offline pack</string>
     <string name="packs_download_notif_progress">%1$s (%2$d/%3$d)</string>
-    <string name="packs_manifest_missing">Model manifest not yet bundled (pending Slice 0 PR #1). You can browse the guide and run diagnostics.</string>
+    <string name="packs_manifest_missing">Model manifest not yet bundled. You can browse the guide and run diagnostics.</string>
     <string name="packs_wifi_only">Wi-Fi only (unmetered)</string>
     <string name="packs_storage_free">Available storage: %1$s</string>
     <string name="packs_status_ready">Ready offline</string>
     <string name="packs_status_pending">Download pending</string>
+    <string name="packs_files_header">Pack files</string>
 
-    <!-- Photo ID -->
-    <string name="photo_title">Photo Identification</string>
+    <!-- Photo ID (Stitch 2, 3A, 3B) -->
+    <string name="photo_title">Identify</string>
     <string name="photo_mode_single">Single photo</string>
-    <string name="photo_mode_multiorgan">Trees / Plants (up to 4 photos)</string>
-    <string name="photo_pick_gallery">Pick photo</string>
+    <string name="photo_mode_multiorgan">Trees / Plants (4 photos)</string>
+    <string name="photo_pick_gallery">Open gallery</string>
     <string name="photo_take_camera">Take photo</string>
     <string name="photo_clear">Clear</string>
     <string name="photo_identify">Identify</string>
-    <string name="photo_multiorgan_hint">Add up to 4 photos of different organs (leaf, flower, fruit, bark, or whole tree) to fuse log-probabilities.</string>
-    <string name="photo_models_missing">Download the %1$s pack in the Packs tab to enable offline inference.</string>
-    <string name="photo_result_confident">Likely match</string>
-    <string name="photo_result_uncertain">Uncertain result — review candidates</string>
-    <string name="photo_result_out_of_scope">Out of local guide / Other</string>
+    <string name="photo_sound_shortcut">Sound</string>
+    <string name="photo_night_mode_a11y">Night mode</string>
+    <string name="photo_multiorgan_hint">For trees, leaf and flower help more than the whole tree</string>
+    <string name="photo_viewfinder_ready">Frame %1$s inside the guide</string>
+    <string name="photo_models_missing">Download the %1$s pack in Settings → Offline Core Pack to enable offline inference.</string>
+    <string name="photo_result_confident">Identified</string>
+    <string name="photo_result_uncertain">Not sure</string>
+    <string name="photo_result_out_of_scope">Not sure</string>
+    <string name="photo_uncertain_banner">Not sure — possible species outside the local guide. Tap a candidate to compare.</string>
+    <string name="photo_add_missing_organ">Add photo of %1$s</string>
+    <string name="photo_confidence_a11y">Confidence: %1$d percent</string>
     <string name="photo_rank_genus">Genus-level identification (%1$s sp.)</string>
-    <string name="photo_open_ficha">Open field sheet</string>
+    <string name="photo_open_ficha">View sheet</string>
+    <string name="photo_save_sighting_a11y">Save sighting</string>
+    <string name="photo_save_sighting_future">Saving sightings arrives in the next slice</string>
+    <string name="photo_sound_future_hint">Enable “Future previews” in Settings to preview the audio screen</string>
+    <string name="photo_back_to_camera">Back to camera</string>
 
     <!-- Organs -->
     <string name="organ_leaf">Leaf</string>
@@ -57,19 +79,52 @@
     <string name="organ_bark">Bark</string>
     <string name="organ_whole_plant">Whole tree</string>
 
-    <!-- Guide & Ficha -->
-    <string name="guide_title">Valle del Cauca Checklist</string>
+    <!-- Taxon singular labels -->
+    <string name="taxon_singular_tree">Tree</string>
+    <string name="taxon_singular_bird">Bird</string>
+    <string name="taxon_singular_frog">Frog</string>
+    <string name="taxon_singular_insect">Insect</string>
+
+    <!-- Guide & Ficha (Stitch 4B, 4C, 5B) -->
+    <string name="guide_title">My collection</string>
+    <string name="guide_species_count">%1$d species</string>
     <string name="guide_search_hint">Search by common or scientific name</string>
     <string name="guide_group_all">All</string>
     <string name="guide_group_birds">Birds</string>
     <string name="guide_group_frogs">Frogs</string>
     <string name="guide_group_insects">Insects</string>
-    <string name="guide_group_trees">Trees &amp; plants</string>
-    <string name="ficha_draft_banner">Draft sheet — pending field verification. Unverified prose is gated.</string>
+    <string name="guide_group_trees">Trees</string>
+    <string name="ficha_draft_badge">Field sheet pending</string>
+    <string name="ficha_draft_banner">Sheet under preparation by local biologists. Available in the next pack update.</string>
+    <string name="ficha_pending_title">Pending review</string>
     <string name="ficha_missing_banner">Sheet pending — no .md file exists yet for this taxon.</string>
-    <string name="ficha_verified_banner">Verified sheet · Reviewed by: %1$s</string>
+    <string name="ficha_verified_banner">Verified · %1$s</string>
     <string name="ficha_section_pending">Pending field verification.</string>
     <string name="ficha_back">Back</string>
+    <string name="ficha_read_aloud">Read aloud</string>
+    <string name="ficha_read_aloud_unavailable">Read aloud coming soon</string>
+    <string name="ficha_question_hint">Ask about this species…</string>
+    <string name="ficha_chip_where">Where does it live?</string>
+    <string name="ficha_chip_when">When does it bloom?</string>
+    <string name="ficha_chip_danger">Is it dangerous?</string>
+    <string name="ficha_sources_label">Sources: %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_field">Appearance &amp; field</string>
+    <string name="settings_night_mode_title">Red night mode</string>
+    <string name="settings_night_mode_desc">OLED true-black background and red ink to preserve night vision</string>
+    <string name="settings_section_models">Offline data &amp; models</string>
+    <string name="settings_packs_subtitle">%1$s tier · download and SHA-256 verification</string>
+    <string name="settings_tier_title">Change model tier</string>
+    <string name="settings_tier_subtitle">Current: %1$s</string>
+    <string name="settings_diag_subtitle">PSS memory, CPU vs XNNPACK, and Golden vectors</string>
+    <string name="settings_section_previews">Previews (Future slices)</string>
+    <string name="settings_previews_toggle_title">Show future-slice screens</string>
+    <string name="settings_previews_toggle_desc">Sample-data UI without new logic for Map, Listening, and Night audio</string>
+    <string name="settings_preview_map">Map &amp; collection (sample)</string>
+    <string name="settings_preview_listening">Listening for birds (sample)</string>
+    <string name="settings_preview_night_audio">Night mode audio (sample)</string>
 
     <!-- Diagnostics -->
     <string name="diag_title">Diagnostics &amp; Benchmarks</string>
@@ -79,4 +134,28 @@
     <string name="diag_copy_json">Copy JSON report</string>
     <string name="diag_copied">JSON report copied to clipboard</string>
     <string name="diag_refresh_pss">Refresh PSS memory</string>
+
+    <!-- Future-slice Preview Screens (UI only with sample data) -->
+    <string name="preview_badge">Preview · sample data</string>
+    <string name="preview_disabled_title">Available in the next slice</string>
+    <string name="preview_disabled_body">The offline map with sightings and eBird/CSV export will arrive in a future slice. You can browse the full guide in Collection or enable the design preview.</string>
+    <string name="preview_enable_cta">Enable design preview</string>
+    <string name="map_osm_attribution">© OpenStreetMap contributors</string>
+    <string name="map_progress_sample">18 of 66 species seen</string>
+    <string name="map_export_a11y">Export (eBird / CSV)</string>
+    <string name="listening_title">Listening</string>
+    <string name="listening_timer_sample">00:18 · Birds</string>
+    <string name="listening_live_pill">Live</string>
+    <string name="listening_peak_sample">4.2 kHz peak</string>
+    <string name="listening_detected_header">Detected species</string>
+    <string name="listening_detected_count">3 nearby</string>
+    <string name="listening_singing_pill">Singing</string>
+    <string name="listening_recent_sample">12 s ago</string>
+    <string name="listening_stop">Stop</string>
+    <string name="night_mode_title">Night mode</string>
+    <string name="night_mode_exit_hint">Tap to exit night mode</string>
+    <string name="night_mode_record">Record sound</string>
+    <string name="night_mode_timer_sample">00:03 / 00:05</string>
+    <string name="night_mode_result_prefix">Frog:</string>
+    <string name="night_mode_result_suffix">— listening…</string>
 </resources>
