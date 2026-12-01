@@ -78,6 +78,11 @@
     <string name="organ_fruit">Fruit</string>
     <string name="organ_bark">Bark</string>
     <string name="organ_whole_plant">Whole tree</string>
+    <string name="organ_leaf_article">the leaf</string>
+    <string name="organ_flower_article">the flower</string>
+    <string name="organ_fruit_article">the fruit</string>
+    <string name="organ_bark_article">the bark</string>
+    <string name="organ_whole_plant_article">the whole tree</string>
 
     <!-- Taxon singular labels -->
     <string name="taxon_singular_tree">Tree</string>

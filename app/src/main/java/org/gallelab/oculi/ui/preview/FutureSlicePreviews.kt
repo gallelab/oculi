@@ -138,7 +138,7 @@ fun MapCollectionPreviewScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(360.dp),
+                .height(410.dp),
         ) {
             LocalFieldPhoto(
                 resId = R.drawable.stitch_map_cali_farallones,
@@ -261,6 +261,8 @@ fun MapCollectionPreviewScreen(
                                 .clip(OculiRadii.Pill),
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            gapSize = 0.dp,
+                            drawStopIndicator = {},
                         )
                     }
                     Spacer(modifier = Modifier.width(OculiSpacing.GutterSm))

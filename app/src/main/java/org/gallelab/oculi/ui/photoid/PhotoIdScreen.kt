@@ -701,7 +701,7 @@ fun IdentifiedResultView(
     val saveHint = stringResource(R.string.photo_save_sighting_future)
     val isNight = OculiTheme.colors.isNightMode
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
@@ -748,15 +748,14 @@ fun IdentifiedResultView(
             }
         }
 
-        // Overlapping Rounded Bottom Sheet (fills remaining space down to bottom nav)
+        // Overlapping Rounded Bottom Sheet (296dp down to bottom edge, zero gap)
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .offset(y = (-24).dp),
+                .fillMaxSize()
+                .padding(top = 296.dp),
             shape = OculiRadii.SheetTop,
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = if (isNight) 0.dp else 10.dp,
+            shadowElevation = if (isNight) 0.dp else 8.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -1076,11 +1075,20 @@ fun UncertainResultView(
             )
             Spacer(modifier = Modifier.width(OculiSpacing.GutterSm))
             Text(
-                text = stringResource(R.string.photo_add_missing_organ, organLabel(missingOrgan).lowercase()),
+                text = stringResource(R.string.photo_add_missing_organ, organWithArticle(missingOrgan)),
                 style = MaterialTheme.typography.labelLarge,
             )
         }
     }
+}
+
+@Composable
+private fun organWithArticle(organ: PlantOrgan): String = when (organ) {
+    PlantOrgan.LEAF -> stringResource(R.string.organ_leaf_article)
+    PlantOrgan.FLOWER -> stringResource(R.string.organ_flower_article)
+    PlantOrgan.FRUIT -> stringResource(R.string.organ_fruit_article)
+    PlantOrgan.BARK -> stringResource(R.string.organ_bark_article)
+    PlantOrgan.WHOLE_PLANT -> stringResource(R.string.organ_whole_plant_article)
 }
 
 @Composable

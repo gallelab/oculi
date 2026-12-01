@@ -12,9 +12,15 @@ object OculiTheme {
         get() = LocalOculiColors.current
 }
 
+/**
+ * Oculi Material 3 theme (Day Mode & OLED Red Night Mode).
+ * Material You dynamicColor is intentionally disabled (`dynamicColor = false`) so
+ * Android 12+ wallpaper colors never override the Stitch field-guide palette.
+ */
 @Composable
 fun OculiTheme(
     nightMode: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (nightMode) OculiNightColorScheme else OculiDayColorScheme

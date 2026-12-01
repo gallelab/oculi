@@ -558,16 +558,18 @@ fun FichaContent(
                     Surface(
                         shape = OculiRadii.Lg,
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        shadowElevation = if (isNight) 0.dp else 2.dp,
+                        shadowElevation = if (isNight) 0.dp else 1.dp,
                         border = cardBorder,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 280.dp),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(OculiSpacing.GutterLg),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm, Alignment.CenterVertically),
                         ) {
                             Surface(
                                 shape = CircleShape,
