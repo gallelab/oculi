@@ -1,0 +1,99 @@
+package org.gallelab.oculi
+
+import android.app.Application
+import org.gallelab.oculi.data.AppPreferences
+import org.gallelab.oculi.data.ChecklistRepository
+import org.gallelab.oculi.data.FichaRepository
+import org.gallelab.oculi.data.ManifestLoadResult
+import org.gallelab.oculi.data.ManifestRepository
+import org.gallelab.oculi.data.ModelsManifest
+import org.gallelab.oculi.download.CorePackManager
+import org.gallelab.oculi.download.ModelTier
+import org.gallelab.oculi.ml.BinaryModelLoaders
+import org.gallelab.oculi.ml.DiagnosticsRunner
+import org.gallelab.oculi.ml.GoldenSelfTestRunner
+import org.gallelab.oculi.ml.ModelManager
+import org.gallelab.oculi.ml.OrtVisionEncoder
+import org.gallelab.oculi.ml.TextEmbeddingsData
+import org.gallelab.oculi.ml.VisionHeadData
+
+data class ResolvedVisionArtifacts(
+    val backbonePath: String?,
+    val head: VisionHeadData?,
+    val textEmbeddings: TextEmbeddingsData?,
+) {
+    val isReady: Boolean
+        get() = backbonePath != null && (head != null || textEmbeddings != null)
+}
+
+class OculiApp : Application() {
+    lateinit var preferences: AppPreferences
+        private set
+    lateinit var checklistRepository: ChecklistRepository
+        private set
+    lateinit var fichaRepository: FichaRepository
+        private set
+    lateinit var manifestRepository: ManifestRepository
+        private set
+    lateinit var corePackManager: CorePackManager
+        private set
+    lateinit var modelManager: ModelManager
+        private set
+    lateinit var visionEncoder: OrtVisionEncoder
+        private set
+    lateinit var goldenSelfTestRunner: GoldenSelfTestRunner
+        private set
+    lateinit var diagnosticsRunner: DiagnosticsRunner
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        preferences = AppPreferences(this)
+        checklistRepository = ChecklistRepository(assets)
+        fichaRepository = FichaRepository(assets)
+        manifestRepository = ManifestRepository(assets)
+        corePackManager = CorePackManager(this)
+        modelManager = ModelManager(ownDispatcher = true)
+        visionEncoder = OrtVisionEncoder(modelManager)
+        goldenSelfTestRunner = GoldenSelfTestRunner(assets, visionEncoder)
+        diagnosticsRunner = DiagnosticsRunner(this, modelManager, goldenSelfTestRunner)
+    }
+
+    fun currentManifest(): ModelsManifest? =
+        (manifestRepository.loadManifest() as? ManifestLoadResult.Loaded)?.manifest
+
+    /**
+     * Resolves vision model + head + text embeddings strictly for [tier], never mixing across tiers.
+     */
+    fun resolveVisionArtifacts(tier: ModelTier): ResolvedVisionArtifacts {
+        val manifest = currentManifest() ?: return ResolvedVisionArtifacts(null, null, null)
+        val suffix = tier.id // "basic" or "pro"
+
+        val backboneFile = corePackManager.resolveById(manifest, "vision_backbone_$suffix")
+        val headBin = corePackManager.resolveById(manifest, "vision_head_$suffix")
+        val headMeta = corePackManager.resolveById(manifest, "vision_head_meta_$suffix")
+        val textBin = corePackManager.resolveById(manifest, "vision_text_embeddings_$suffix")
+        val textMeta = corePackManager.resolveById(manifest, "vision_text_labels_$suffix")
+
+        val head = if (headBin != null && headMeta != null) {
+            runCatching { BinaryModelLoaders.loadVisionHead(headBin, headMeta) }.getOrNull()
+        } else {
+            null
+        }
+        val text = if (textBin != null && textMeta != null) {
+            runCatching { BinaryModelLoaders.loadTextEmbeddings(textBin, textMeta) }.getOrNull()
+        } else {
+            null
+        }
+        return ResolvedVisionArtifacts(
+            backbonePath = backboneFile?.absolutePath,
+            head = head,
+            textEmbeddings = text,
+        )
+    }
+
+    override fun onTerminate() {
+        super.onTerminate()
+        modelManager.close()
+    }
+}

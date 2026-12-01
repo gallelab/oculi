@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Oculi</string>
+    <string name="app_subtitle">Guía de campo offline · Cali y Valle del Cauca</string>
+
+    <!-- Navigation -->
+    <string name="nav_photo_id">Foto ID</string>
+    <string name="nav_guide">Guía</string>
+    <string name="nav_packs">Paquetes</string>
+    <string name="nav_diagnostics">Diagnóstico</string>
+
+    <!-- Tier Selection -->
+    <string name="tier_title">Elige tu perfil de modelos</string>
+    <string name="tier_subtitle" formatted="false">Oculi funciona 100% sin conexión después de descargar el paquete base.</string>
+    <string name="tier_basic_title">BASIC (Recomendado ≤ 300 MB)</string>
+    <string name="tier_basic_desc">BioCAP ViT-B/16 INT8 + Perch 2.0 ligero + mapa offline. Ideal para equipos con ≥ 4 GB RAM.</string>
+    <string name="tier_pro_title">PRO (&lt; 1 GB)</string>
+    <string name="tier_pro_desc">BioCLIP 2 ViT-L/14 + Perch 2.0 completo + mapa offline. Requiere ≥ 8 GB RAM.</string>
+    <string name="tier_pro_unavailable">El paquete PRO no está publicado en el manifiesto actual.</string>
+    <string name="tier_recommended_badge">Recomendado para este equipo</string>
+    <string name="tier_continue">Continuar</string>
+    <string name="tier_device_ram">RAM total: %1$.1f GB · Benchmark CPU: %2$d ms</string>
+
+    <!-- Downloader / Core Pack -->
+    <string name="packs_title">Paquete Offline (Core Pack)</string>
+    <string name="packs_download_start">Descargar paquete (%1$s)</string>
+    <string name="packs_download_cancel">Cancelar descarga</string>
+    <string name="packs_download_channel_name">Descarga de modelos Oculi</string>
+    <string name="packs_download_notif_title">Descargando paquete offline Oculi</string>
+    <string name="packs_download_notif_progress">%1$s (%2$d/%3$d)</string>
+    <string name="packs_manifest_missing">Manifiesto de modelos aún no incluido (pendiente PR #1 de Slice 0). Puedes explorar la guía y ejecutar pruebas de diagnóstico.</string>
+    <string name="packs_wifi_only">Solo Wi-Fi (sin datos móviles)</string>
+    <string name="packs_storage_free">Espacio disponible: %1$s</string>
+    <string name="packs_status_ready">Listo sin conexión</string>
+    <string name="packs_status_pending">Pendiente de descarga</string>
+
+    <!-- Photo ID -->
+    <string name="photo_title">Identificación por foto</string>
+    <string name="photo_mode_single">Foto única</string>
+    <string name="photo_mode_multiorgan">Árboles / Plantas (hasta 4 fotos)</string>
+    <string name="photo_pick_gallery">Elegir foto</string>
+    <string name="photo_take_camera">Tomar foto</string>
+    <string name="photo_clear">Limpiar</string>
+    <string name="photo_identify">Identificar</string>
+    <string name="photo_multiorgan_hint">Agrega hasta 4 fotos de distintos órganos (hoja, flor, fruto, corteza o copa) para fusionar las probabilidades.</string>
+    <string name="photo_models_missing">Descarga el paquete %1$s en la pestaña Paquetes para activar la inferencia offline.</string>
+    <string name="photo_result_confident">Identificación probable</string>
+    <string name="photo_result_uncertain">Resultado incierto — revisa los candidatos</string>
+    <string name="photo_result_out_of_scope">Fuera de la guía local / Otros</string>
+    <string name="photo_rank_genus">Identificación a nivel de género (%1$s sp.)</string>
+    <string name="photo_open_ficha">Abrir ficha</string>
+
+    <!-- Organs -->
+    <string name="organ_leaf">Hoja</string>
+    <string name="organ_flower">Flor</string>
+    <string name="organ_fruit">Fruto</string>
+    <string name="organ_bark">Corteza</string>
+    <string name="organ_whole_plant">Árbol completo</string>
+
+    <!-- Guide & Ficha -->
+    <string name="guide_title">Lista del Valle del Cauca</string>
+    <string name="guide_search_hint">Buscar por nombre común o científico</string>
+    <string name="guide_group_all">Todos</string>
+    <string name="guide_group_birds">Aves</string>
+    <string name="guide_group_frogs">Ranas</string>
+    <string name="guide_group_insects">Insectos</string>
+    <string name="guide_group_trees">Árboles y plantas</string>
+    <string name="ficha_draft_banner">Ficha en borrador — contenido pendiente de verificación de campo. No se muestra texto no verificado.</string>
+    <string name="ficha_missing_banner">Ficha pendiente de redacción — aún no existe archivo .md para este taxón.</string>
+    <string name="ficha_verified_banner">Ficha verificada · Revisada por: %1$s</string>
+    <string name="ficha_section_pending">Pendiente de verificación de campo.</string>
+    <string name="ficha_back">Volver</string>
+
+    <!-- Diagnostics -->
+    <string name="diag_title">Diagnóstico y Benchmarks</string>
+    <string name="diag_run_ep_bench">Benchmark CPU vs XNNPACK</string>
+    <string name="diag_run_stress">Prueba de estrés (5 ciclos cargar/descargar)</string>
+    <string name="diag_run_golden">Auto-prueba de vectores Golden</string>
+    <string name="diag_copy_json">Copiar reporte JSON</string>
+    <string name="diag_copied">Reporte JSON copiado al portapapeles</string>
+    <string name="diag_refresh_pss">Actualizar memoria PSS</string>
+</resources>
