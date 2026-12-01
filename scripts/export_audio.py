@@ -500,9 +500,18 @@ def train_local_audio_probes(
 
         W_p = np.zeros((len(probe_classes), 1536), dtype=np.float32)
         b_p = np.full((len(probe_classes),), -4.0, dtype=np.float32)
-        for ci, cls_id in enumerate(clf.classes_):
-            W_p[int(cls_id)] = clf.coef_[ci].astype(np.float32)
-            b_p[int(cls_id)] = float(clf.intercept_[ci])
+        if len(clf.classes_) == 2 and clf.coef_.shape[0] == 1:
+            c0, c1 = int(clf.classes_[0]), int(clf.classes_[1])
+            w0 = clf.coef_[0].astype(np.float32)
+            b0 = float(clf.intercept_[0])
+            W_p[c0] = -0.5 * w0
+            b_p[c0] = -0.5 * b0
+            W_p[c1] = 0.5 * w0
+            b_p[c1] = 0.5 * b0
+        else:
+            for ci, cls_id in enumerate(clf.classes_):
+                W_p[int(cls_id)] = clf.coef_[ci].astype(np.float32)
+                b_p[int(cls_id)] = float(clf.intercept_[ci])
 
         if int(np.sum(val_mask)) >= 4:
             y_val = np.array([p_to_idx[s] for s in slugs_arr[val_mask]], dtype=np.int64)
