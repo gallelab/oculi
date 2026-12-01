@@ -43,7 +43,7 @@ PERCH_ONNX_REV = "da88bf8c37c0b3068fc706fe509f633b9fbd28c1"
 PERCH_META_REPO = "cgeorgiaw/Perch"
 PERCH_META_REV = "c3c3c816976a6c1bb75140b8fbaef7397a6f708f"
 
-TARGET_HF_REPO = "gallelab/oculi-models"
+TARGET_HF_REPO = "Juangalle/oculi-models"
 
 USER_AGENT = "OculiFieldGuideCI/1.0 (https://github.com/gallelab/oculi)"
 
