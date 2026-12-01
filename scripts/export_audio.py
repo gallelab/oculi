@@ -614,9 +614,11 @@ def train_local_audio_probes(
     audio_manifest_csv: Path,
     checklist_rows: list[dict[str, str]],
     out_dir: Path,
+    allow_global_vagrants: bool = False,
 ) -> dict[str, Any]:
     """Train local logistic-regression audio probes (frogs, insects, under-covered vocalizers + ruido/otros)
     and evaluate both BASIC (headless spatial_embedding + ProtoPNet Colombia head + probes) and PRO (full Perch + probes).
+    When allow_global_vagrants is False (default), PRO applies the Colombia geographic mask before softmax.
     """
     opts = ort.SessionOptions()
     opts.enable_cpu_mem_arena = False
@@ -844,7 +846,13 @@ def train_local_audio_probes(
     if eval_idxs.size == 0:
         eval_idxs = np.where(splits_arr == "val")[0]
 
-    def _eval_tier(use_subset: bool) -> dict[str, Any]:
+    colombia_mask_indices = (
+        np.asarray(sub_head["original_perch_indices"], dtype=np.int64)
+        if has_sub and sub_head is not None
+        else None
+    )
+
+    def _eval_tier(use_subset: bool, apply_geomask: bool = True) -> dict[str, Any]:
         by_clip: dict[str, list[int]] = {}
         for i in eval_idxs:
             by_clip.setdefault(str(clips_arr[i]), []).append(int(i))
@@ -862,7 +870,13 @@ def train_local_audio_probes(
                         s = sum(float(sub_probs[orig_to_sub_pos[pi]]) for pi in ent["perch_indices"] if pi in orig_to_sub_pos)
                         win_scores[wi, ti] = s
                 else:
-                    full_probs = softmax(L_all[r_idx])
+                    logits = L_all[r_idx]
+                    if apply_geomask and colombia_mask_indices is not None and colombia_mask_indices.size > 0:
+                        masked_logits = np.full_like(logits, -1e9)
+                        masked_logits[colombia_mask_indices] = logits[colombia_mask_indices]
+                        full_probs = softmax(masked_logits)
+                    else:
+                        full_probs = softmax(logits)
                     for ti, ent in enumerate(chk_entries):
                         win_scores[wi, ti] = sum(float(full_probs[pi]) for pi in ent["perch_indices"])
 
@@ -895,12 +909,16 @@ def train_local_audio_probes(
                 }
         return out_m
 
+    apply_pro_geomask = not allow_global_vagrants
     return {
         "probe_classes": probe_classes,
         "probe_bin_bytes": probe_bin.stat().st_size,
         "probe_bin_sha256": sha256_file(probe_bin),
+        "pro_allow_global_vagrants": bool(allow_global_vagrants),
+        "pro_geomask_applied": bool(apply_pro_geomask and colombia_mask_indices is not None),
         "basic_audio_eval": _eval_tier(use_subset=True),
-        "pro_audio_eval": _eval_tier(use_subset=False),
+        "pro_audio_eval": _eval_tier(use_subset=False, apply_geomask=apply_pro_geomask),
+        "pro_audio_eval_global_unmasked": _eval_tier(use_subset=False, apply_geomask=False),
     }
 
 
@@ -912,6 +930,12 @@ def main() -> None:
         default=EVAL_DIR / "manifests" / "audio_dataset_manifest.csv",
     )
     parser.add_argument("--out-dir", type=Path, default=Path("build_artifacts/audio"))
+    parser.add_argument(
+        "--allow-global-vagrants",
+        action="store_true",
+        default=False,
+        help="Disable Colombia geographic mask on PRO 14,795 logits before softmax (off by default).",
+    )
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -983,6 +1007,7 @@ def main() -> None:
         audio_manifest_csv=args.audio_manifest,
         checklist_rows=checklist_rows,
         out_dir=args.out_dir,
+        allow_global_vagrants=args.allow_global_vagrants,
     )
 
     summary = {
