@@ -43,7 +43,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w412dp-h915dp-es-rCO-xhdpi")
+@Config(sdk = [34], qualifiers = "es-rCO-w412dp-h915dp-xhdpi")
 class StitchVisualSnapshotTest {
 
     @get:Rule
