@@ -1,0 +1,285 @@
+<!-- 4B. Ficha de especie — Editorial -->
+<!DOCTYPE html><html lang="es-CO"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oculi — Ficha de especie</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#17381F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#2E4F34',
+        'on-primary-container': '#D4FBD5',
+        'secondary': '#45664D',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EFEEE9',
+        'on-secondary-container': '#1B1C19',
+        'guayacan': '#F7BE2B',
+        'on-guayacan': '#261A00',
+        'guayacan-container': '#FFEFD4',
+        'on-guayacan-container': '#402D00',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#451A03',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'background': '#FAF9F4',
+        'on-background': '#1B1C19',
+        'surface': '#FAF9F4',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F4EF',
+        'surface-container': '#EFEEE9',
+        'surface-container-high': '#E9E8E3',
+        'surface-container-highest': '#E3E3DE',
+        'on-surface': '#1B1C19',
+        'surface-variant': '#EFEEE9',
+        'on-surface-variant': '#424841',
+        'outline': '#727971',
+        'outline-variant': '#DCDAD3',
+        'scrim': '#000000',
+        'night-bg': '#000000',
+        'night-surface': '#080100',
+        'night-surface-high': '#120301',
+        'night-red': '#E83E28',
+        'night-red-bright': '#FF5A36',
+        'night-red-dim': '#7A180D',
+        'night-border': '#4D1109',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Collapsing Editorial Hero Photo with Name, Scientific Name & Group Tag Over Image -->
+    <header class="relative w-full h-72 overflow-hidden shrink-0">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDoyI2q_j8Ayhot7SHvwjFLzP5bsT2v3mrXkx3iJ07FFbsgWqFX7q9E0Kx9U_OfdhC-iM064_ERjUanTReUDKwC4JszX8LP6zpzT7kCC4pVZby52Xxdo0DbHbwhUZRDlbqu5aYLxniueucg9dCOOG9A9DmN-FhtocUDQXB5gI5jP9AsvJgxScTKZO3L0Nv57vRxEuOZRYNFRhm5a9Q8WzalnDb7kBMSULzbXMBjmDi910MenDRD1w" alt="Guayacán amarillo en flor en los cerros de Cali" class="w-full h-full object-cover">
+      <div class="absolute inset-0 bg-gradient-to-b from-scrim/55 via-scrim/15 to-scrim/85 pointer-events-none"></div>
+
+      <!-- Top Bar: Back & Persistent Offline Pill -->
+      <div class="absolute top-0 inset-x-0 px-gutter-md pt-gutter-md flex items-center justify-between gap-gutter-sm">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Volver" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container-lowest/90 text-on-surface shadow-sm">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </button>
+
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest/90 text-on-surface shadow-sm font-label text-label-md" data-design-text-token="label-md">
+          <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">offline_pin</span>
+          <span>Offline</span>
+        </span>
+      </div>
+
+      <!-- Name, Italic Scientific Name & Group Tag Over Image -->
+      <div class="absolute bottom-0 inset-x-0 px-gutter-md pb-gutter-lg pr-20 flex flex-col gap-gutter-xs">
+        <span class="inline-flex items-center self-start gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-guayacan text-on-guayacan font-label text-label-md" data-design-text-token="label-md">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">park</span>
+          <span>Árbol</span>
+        </span>
+        <h1 class="font-display text-headline-lg-mobile text-on-primary" data-design-text-token="headline-lg-mobile">Guayacán amarillo</h1>
+        <p class="font-body text-body-md italic text-on-primary" data-design-text-token="body-md">Handroanthus chrysanthus</p>
+      </div>
+
+      <!-- Floating Round "Leer en voz alta" Button -->
+      <button data-component-id="button-fab" data-component-type="button" data-component-variant="icon" type="button" aria-label="Leer en voz alta" title="Leer en voz alta" class="absolute bottom-4 right-4 z-20 inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary shadow-lg transition-transform duration-state-change active:scale-95">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">volume_up</span>
+      </button>
+    </header>
+
+    <!-- Editorial Segmented Tabs & Content -->
+    <main class="flex-1 px-gutter-md pt-gutter-md pb-gutter-lg flex flex-col gap-gutter-md">
+      <!-- Segmented Control / Tabs -->
+      <div class="flex items-center gap-gutter-xs overflow-x-auto pb-gutter-xs" role="tablist" aria-label="Secciones de la ficha">
+        <button type="button" role="tab" aria-selected="true" data-tab="identificacion" class="tab-btn inline-flex items-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">Identificación</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="habitat" class="tab-btn inline-flex items-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest shadow-sm text-on-surface-variant font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">Hábitat</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="floracion" class="tab-btn inline-flex items-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest shadow-sm text-on-surface-variant font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">Floración</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="seguridad" class="tab-btn inline-flex items-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest shadow-sm text-on-surface-variant font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">Seguridad</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="notas" class="tab-btn inline-flex items-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest shadow-sm text-on-surface-variant font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">Notas</span>
+        </button>
+      </div>
+
+      <!-- Active Tab Panel: Identificación -->
+      <section id="panel-identificacion" role="tabpanel" class="tab-panel flex flex-col gap-gutter-md p-gutter-md rounded-lg bg-surface-container-lowest shadow-sm">
+        <p class="font-body text-body-md text-on-surface text-pretty max-w-prose" data-design-text-token="body-md">
+          Árbol caducifolio de copa amplia y corteza grisácea fisurada. Sus hojas son opuestas y digitadas, compuestas por cinco folíolos de borde aserrado.
+        </p>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-md">
+          Durante la época seca pierde el follaje y se cubre de ramilletes terminales con flores amarillas en forma de trompeta, visibles desde las laderas de Cali.
+        </p>
+      </section>
+
+      <!-- Inactive Tab Panels -->
+      <section id="panel-habitat" role="tabpanel" class="tab-panel hidden flex flex-col gap-gutter-sm p-gutter-md rounded-lg bg-surface-container-lowest shadow-sm">
+        <p class="font-body text-body-md text-on-surface text-pretty max-w-prose" data-design-text-token="body-md">
+          Bosque seco tropical y piedemonte de los Farallones de Cali entre 900 y 1.500 m s. n. m., frecuente en parques urbanos y quebradas.
+        </p>
+      </section>
+
+      <section id="panel-floracion" role="tabpanel" class="tab-panel hidden flex flex-col gap-gutter-sm p-gutter-md rounded-lg bg-surface-container-lowest shadow-sm">
+        <p class="font-body text-body-md text-on-surface text-pretty max-w-prose" data-design-text-token="body-md">
+          Floración masiva y breve tras las lluvias de enero–febrero y julio–agosto; produce cápsulas alargadas con semillas aladas.
+        </p>
+      </section>
+
+      <section id="panel-seguridad" role="tabpanel" class="tab-panel hidden flex flex-col gap-gutter-sm p-gutter-md rounded-lg bg-surface-container-lowest shadow-sm">
+        <p class="font-body text-body-md text-on-surface text-pretty max-w-prose" data-design-text-token="body-md">
+          Especie no tóxica al tacto. Precaución con abejas y colibríes durante los días de floración intensa.
+        </p>
+      </section>
+
+      <section id="panel-notas" role="tabpanel" class="tab-panel hidden flex flex-col gap-gutter-sm p-gutter-md rounded-lg bg-surface-container-lowest shadow-sm">
+        <p class="font-body text-body-md text-on-surface text-pretty max-w-prose" data-design-text-token="body-md">
+          En el Parque del Acueducto y Cristo Rey suele florecer simultáneamente durante 4 a 6 días después del primer aguacero.
+        </p>
+      </section>
+    </main>
+
+    <!-- Sticky Question Box at Bottom with 3 Suggestion Chips -->
+    <section class="sticky bottom-16 z-10 bg-surface/95 px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm shadow-sm">
+      <div class="flex flex-wrap gap-gutter-xs">
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center min-h-[32px] px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest shadow-sm text-on-surface font-label text-label-md">
+          <span data-design-text-token="label-md">¿Dónde vive?</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center min-h-[32px] px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest shadow-sm text-on-surface font-label text-label-md">
+          <span data-design-text-token="label-md">¿Cuándo florece?</span>
+        </button>
+        <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="inline-flex items-center min-h-[32px] px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest shadow-sm text-on-surface font-label text-label-md">
+          <span data-design-text-token="label-md">¿Es peligrosa?</span>
+        </button>
+      </div>
+
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col">
+        <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Pregunta sobre esta especie</span>
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-4 pointer-events-none" aria-hidden="true">help_outline</span>
+          <input type="text" placeholder="Pregunta sobre esta especie…" class="w-full min-h-[48px] pl-11 pr-gutter-md rounded-full bg-surface-container-lowest border-0 shadow-sm text-on-surface placeholder:text-outline font-body text-body-md focus:ring-2 focus:ring-primary">
+        </div>
+      </label>
+    </section>
+
+    <!-- Shared Bottom Navigation (Screens 3-5) -->
+    <nav aria-label="Navegación principal" class="sticky bottom-0 z-20 bg-surface-container-lowest shadow-md px-gutter-sm py-gutter-sm grid grid-cols-4 gap-gutter-xs">
+      <a href="#" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-primary">
+        <span class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full bg-surface-container">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">photo_camera</span>
+        </span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Identificar</span>
+      </a>
+      <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-on-surface-variant">
+        <span class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]">map</span>
+        </span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Mapa</span>
+      </a>
+      <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-on-surface-variant">
+        <span class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]">collections_bookmark</span>
+        </span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Colección</span>
+      </a>
+      <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-on-surface-variant">
+        <span class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]">tune</span>
+        </span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Ajustes</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    document.querySelectorAll('.tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          var active = b === btn;
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+          b.className = active
+            ? 'tab-btn inline-flex items-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-md shrink-0'
+            : 'tab-btn inline-flex items-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest shadow-sm text-on-surface-variant font-label text-label-md shrink-0';
+        });
+        document.querySelectorAll('.tab-panel').forEach(function (p) {
+          p.classList.toggle('hidden', p.id !== 'panel-' + target);
+        });
+      });
+    });
+  </script>
+
+
+</body></html>
