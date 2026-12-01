@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Oculi</string>
+    <string name="app_subtitle">Offline field guide · Cali &amp; Valle del Cauca</string>
+
+    <!-- Navigation -->
+    <string name="nav_photo_id">Photo ID</string>
+    <string name="nav_guide">Guide</string>
+    <string name="nav_packs">Packs</string>
+    <string name="nav_diagnostics">Diagnostics</string>
+
+    <!-- Tier Selection -->
+    <string name="tier_title">Choose your model profile</string>
+    <string name="tier_subtitle">Oculi works 100% offline after downloading the Core Pack.</string>
+    <string name="tier_basic_title">BASIC (Recommended ≤ 300 MB)</string>
+    <string name="tier_basic_desc">BioCAP ViT-B/16 INT8 + headless Perch 2.0 + offline map. Ideal for devices with ≥ 4 GB RAM.</string>
+    <string name="tier_pro_title">PRO (&lt; 1 GB)</string>
+    <string name="tier_pro_desc">BioCLIP 2 ViT-L/14 + full Perch 2.0 + offline map. Requires ≥ 8 GB RAM.</string>
+    <string name="tier_pro_unavailable">PRO tier is not published in the current manifest.</string>
+    <string name="tier_recommended_badge">Recommended for this device</string>
+    <string name="tier_continue">Continue</string>
+    <string name="tier_device_ram">Total RAM: %1$.1f GB · CPU Benchmark: %2$d ms</string>
+
+    <!-- Downloader / Core Pack -->
+    <string name="packs_title">Offline Core Pack</string>
+    <string name="packs_download_start">Download pack (%1$s)</string>
+    <string name="packs_download_cancel">Cancel download</string>
+    <string name="packs_download_channel_name">Oculi model downloads</string>
+    <string name="packs_download_notif_title">Downloading Oculi offline pack</string>
+    <string name="packs_download_notif_progress">%1$s (%2$d/%3$d)</string>
+    <string name="packs_manifest_missing">Model manifest not yet bundled (pending Slice 0 PR #1). You can browse the guide and run diagnostics.</string>
+    <string name="packs_wifi_only">Wi-Fi only (unmetered)</string>
+    <string name="packs_storage_free">Available storage: %1$s</string>
+    <string name="packs_status_ready">Ready offline</string>
+    <string name="packs_status_pending">Download pending</string>
+
+    <!-- Photo ID -->
+    <string name="photo_title">Photo Identification</string>
+    <string name="photo_mode_single">Single photo</string>
+    <string name="photo_mode_multiorgan">Trees / Plants (up to 4 photos)</string>
+    <string name="photo_pick_gallery">Pick photo</string>
+    <string name="photo_take_camera">Take photo</string>
+    <string name="photo_clear">Clear</string>
+    <string name="photo_identify">Identify</string>
+    <string name="photo_multiorgan_hint">Add up to 4 photos of different organs (leaf, flower, fruit, bark, or whole tree) to fuse log-probabilities.</string>
+    <string name="photo_models_missing">Download the %1$s pack in the Packs tab to enable offline inference.</string>
+    <string name="photo_result_confident">Likely match</string>
+    <string name="photo_result_uncertain">Uncertain result — review candidates</string>
+    <string name="photo_result_out_of_scope">Out of local guide / Other</string>
+    <string name="photo_rank_genus">Genus-level identification (%1$s sp.)</string>
+    <string name="photo_open_ficha">Open field sheet</string>
+
+    <!-- Organs -->
+    <string name="organ_leaf">Leaf</string>
+    <string name="organ_flower">Flower</string>
+    <string name="organ_fruit">Fruit</string>
+    <string name="organ_bark">Bark</string>
+    <string name="organ_whole_plant">Whole tree</string>
+
+    <!-- Guide & Ficha -->
+    <string name="guide_title">Valle del Cauca Checklist</string>
+    <string name="guide_search_hint">Search by common or scientific name</string>
+    <string name="guide_group_all">All</string>
+    <string name="guide_group_birds">Birds</string>
+    <string name="guide_group_frogs">Frogs</string>
+    <string name="guide_group_insects">Insects</string>
+    <string name="guide_group_trees">Trees &amp; plants</string>
+    <string name="ficha_draft_banner">Draft sheet — pending field verification. Unverified prose is gated.</string>
+    <string name="ficha_missing_banner">Sheet pending — no .md file exists yet for this taxon.</string>
+    <string name="ficha_verified_banner">Verified sheet · Reviewed by: %1$s</string>
+    <string name="ficha_section_pending">Pending field verification.</string>
+    <string name="ficha_back">Back</string>
+
+    <!-- Diagnostics -->
+    <string name="diag_title">Diagnostics &amp; Benchmarks</string>
+    <string name="diag_run_ep_bench">CPU vs XNNPACK Benchmark</string>
+    <string name="diag_run_stress">Stress test (5 load/unload cycles)</string>
+    <string name="diag_run_golden">Golden Vector Self-Test</string>
+    <string name="diag_copy_json">Copy JSON report</string>
+    <string name="diag_copied">JSON report copied to clipboard</string>
+    <string name="diag_refresh_pss">Refresh PSS memory</string>
+</resources>

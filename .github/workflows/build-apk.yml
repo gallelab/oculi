@@ -1,0 +1,202 @@
+name: Build & Verify Android APK
+
+on:
+  push:
+    branches: [main, "slice-*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  APK_MAX_MB: "45"
+  OCULI_DEBUG_KEYSTORE_PATH: /home/runner/.android/oculi-debug.keystore
+  OCULI_DEBUG_KEYSTORE_PASS: oculi-debug-pass
+  OCULI_DEBUG_KEY_ALIAS: oculi-debug
+  OCULI_DEBUG_KEY_PASS: oculi-debug-pass
+
+jobs:
+  build-apk:
+    name: Test, Lint, Assemble & Verify APK (arm64-v8a, 16 KB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (pinned)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Ensure Android SDK Build-Tools 35 and llvm-readelf
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          if ! command -v llvm-readelf >/dev/null 2>&1; then
+            NDK_READELF="$(find "$ANDROID_HOME/ndk" -name llvm-readelf 2>/dev/null | head -n 1 || true)"
+            if [ -n "$NDK_READELF" ]; then
+              echo "$(dirname "$NDK_READELF")" >> "$GITHUB_PATH"
+            else
+              sudo apt-get update && sudo apt-get install -y llvm
+            fi
+          fi
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+
+      - name: Cache fixed debug keystore (fallback when secret is not set)
+        if: ${{ env.HAS_KEYSTORE_SECRET == '' }}
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.android/oculi-debug.keystore
+          key: oculi-fixed-debug-keystore-v1
+
+      - name: Prepare fixed debug signing keystore
+        env:
+          OCULI_DEBUG_KEYSTORE_B64: ${{ secrets.OCULI_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p "$(dirname "$OCULI_DEBUG_KEYSTORE_PATH")"
+          if [ -n "${OCULI_DEBUG_KEYSTORE_B64:-}" ]; then
+            echo "$OCULI_DEBUG_KEYSTORE_B64" | base64 -d > "$OCULI_DEBUG_KEYSTORE_PATH"
+            echo "Loaded fixed debug keystore from OCULI_DEBUG_KEYSTORE_B64 secret."
+          elif [ ! -f "$OCULI_DEBUG_KEYSTORE_PATH" ]; then
+            keytool -genkeypair -v \
+              -keystore "$OCULI_DEBUG_KEYSTORE_PATH" \
+              -storepass "$OCULI_DEBUG_KEYSTORE_PASS" \
+              -alias "$OCULI_DEBUG_KEY_ALIAS" \
+              -keypass "$OCULI_DEBUG_KEY_PASS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Oculi Debug, OU=GalleLab, O=Oculi, L=Cali, ST=Valle del Cauca, C=CO"
+            echo "Generated fixed debug keystore."
+          else
+            echo "Reusing cached fixed debug keystore."
+          fi
+
+      - name: Run unit tests, Android Lint, and assembleDebug
+        run: gradle --no-daemon --stacktrace testDebugUnitTest lintDebug assembleDebug
+
+      - name: Check forbidden dependencies and pickFirst guard
+        run: |
+          set -euo pipefail
+          if grep -rnE '\bpickFirsts?\b' build.gradle.kts app/build.gradle.kts; then
+            echo "ERROR: pickFirst/pickFirsts is forbidden in Gradle configs!"
+            exit 1
+          fi
+
+          DEPS_OUT="$(gradle --no-daemon :app:dependencies --configuration debugRuntimeClasspath)"
+          FORBIDDEN_REGEX='org\.tensorflow:tensorflow-lite|com\.google\.ai\.edge\.litert:litert|com\.google\.mediapipe:tasks-genai|litertlm|com\.google\.ai\.client\.generativeai|com\.google\.firebase|play-services-analytics|play-services-measurement|io\.sentry|com\.mixpanel|com\.amplitude'
+          if echo "$DEPS_OUT" | grep -E "$FORBIDDEN_REGEX"; then
+            echo "ERROR: Forbidden dependency detected in debugRuntimeClasspath!"
+            exit 1
+          fi
+          echo "Forbidden dependency check passed."
+
+      - name: Verify arm64-v8a only, no duplicate .so, no bundled model weights, and APK_MAX_MB
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+
+          # 1. APK size gate
+          APK_BYTES=$(stat -c%s "$APK")
+          MAX_BYTES=$(( APK_MAX_MB * 1024 * 1024 ))
+          APK_MB=$(awk "BEGIN { printf \"%.2f\", $APK_BYTES / (1024*1024) }")
+          echo "APK size: ${APK_MB} MB (limit: ${APK_MAX_MB} MB)"
+          if [ "$APK_BYTES" -gt "$MAX_BYTES" ]; then
+            echo "ERROR: APK exceeds ${APK_MAX_MB} MB cap!"
+            exit 1
+          fi
+
+          # 2. Never bundle model weights in APK
+          if unzip -Z1 "$APK" | grep -E '\.(onnx|pmtiles|tflite|litertlm)$'; then
+            echo "ERROR: Model weights or map archives must never be bundled in the APK!"
+            exit 1
+          fi
+
+          # 3. ABI check (arm64-v8a only)
+          NON_ARM64=$(unzip -Z1 "$APK" | grep '^lib/' | grep -v '^lib/arm64-v8a/' || true)
+          if [ -n "$NON_ARM64" ]; then
+            echo "ERROR: Non-arm64-v8a native libraries found:"
+            echo "$NON_ARM64"
+            exit 1
+          fi
+
+          # 4. Duplicate .so check
+          SO_LIST=$(unzip -Z1 "$APK" | grep '^lib/arm64-v8a/.*\.so$' || true)
+          echo "Bundled arm64-v8a .so libraries:"
+          echo "$SO_LIST"
+          DUPES=$(echo "$SO_LIST" | xargs -r -n1 basename | sort | uniq -d)
+          if [ -n "$DUPES" ]; then
+            echo "ERROR: Duplicate .so libraries detected: $DUPES"
+            exit 1
+          fi
+
+      - name: Verify 16 KB page alignment (zipalign -c -P 16 + llvm-readelf -l)
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          echo "Running zipalign -c -P 16 -v 4..."
+          zipalign -c -P 16 4 "$APK"
+          echo "zipalign 16 KB page check passed."
+
+          TMP_SO_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_SO_DIR"' EXIT
+          unzip -q "$APK" 'lib/arm64-v8a/*.so' -d "$TMP_SO_DIR"
+
+          for so_file in "$TMP_SO_DIR"/lib/arm64-v8a/*.so; do
+            echo "Inspecting ELF LOAD alignment for $(basename "$so_file")..."
+            python3 - "$so_file" <<'PY'
+          import re, subprocess, sys
+          so_path = sys.argv[1]
+          out = subprocess.check_output(["llvm-readelf", "-l", so_path], text=True)
+          loads = [line for line in out.splitlines() if line.strip().startswith("LOAD")]
+          if not loads:
+              raise SystemExit(f"No LOAD segments found in {so_path}")
+          for line in loads:
+              tokens = line.split()
+              align_tok = tokens[-1]
+              align_val = int(align_tok, 16) if align_tok.startswith("0x") else int(align_tok)
+              if align_val < 0x4000:
+                  raise SystemExit(
+                      f"ERROR: {so_path} has LOAD segment with Align={hex(align_val)} (< 0x4000 / 16 KB): {line}"
+                  )
+          print(f"  OK ({len(loads)} LOAD segments >= 16 KB)")
+          PY
+          done
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: oculi-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: Publish rolling "nightly" GitHub Release
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/debug/app-debug.apk oculi-debug.apk
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Oculi Android rolling nightly debug APK (arm64-v8a, 16 KB aligned) built from commit \`${SHORT_SHA}\`."
+          if gh release view nightly >/dev/null 2>&1; then
+            gh release upload nightly oculi-debug.apk --clobber
+            gh release edit nightly --title "Oculi Nightly (${SHORT_SHA})" --notes "$NOTES" --prerelease
+          else
+            gh release create nightly oculi-debug.apk \
+              --title "Oculi Nightly (${SHORT_SHA})" \
+              --notes "$NOTES" \
+              --prerelease
+          fi
