@@ -143,8 +143,9 @@ class ModelManager(
             activeEpMode = null,
             activeSessionsCount = 0,
         )
-        if (ownDispatcher && dispatcher is Closeable) {
-            runCatching { dispatcher.close() }
+        if (ownDispatcher) {
+            val closeable = dispatcher as? Closeable
+            closeable?.let { runCatching { it.close() } }
         }
     }
 

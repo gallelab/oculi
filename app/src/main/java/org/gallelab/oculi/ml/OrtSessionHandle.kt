@@ -103,7 +103,7 @@ class AndroidOrtSessionFactory : SessionFactory {
 
         val env = OrtEnvironment.getEnvironment()
         val options = OrtSession.SessionOptions().apply {
-            setCpuMemArena(false)
+            setCPUArenaAllocator(false)
             setIntraOpNumThreads(config.intraOpThreads.coerceIn(1, 4))
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
             if (config.epMode == ExecutionProviderMode.XNNPACK) {
