@@ -1,0 +1,199 @@
+<!-- 2. Cámara con guía de órganos -->
+<!DOCTYPE html><html lang="es-CO"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oculi — Cámara con guía de órganos</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#17381F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#2E4F34',
+        'on-primary-container': '#D4FBD5',
+        'secondary': '#45664D',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EFEEE9',
+        'on-secondary-container': '#1B1C19',
+        'guayacan': '#F7BE2B',
+        'on-guayacan': '#261A00',
+        'guayacan-container': '#FFEFD4',
+        'on-guayacan-container': '#402D00',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#451A03',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'background': '#FAF9F4',
+        'on-background': '#1B1C19',
+        'surface': '#FAF9F4',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F4EF',
+        'surface-container': '#EFEEE9',
+        'surface-container-high': '#E9E8E3',
+        'surface-container-highest': '#E3E3DE',
+        'on-surface': '#1B1C19',
+        'surface-variant': '#EFEEE9',
+        'on-surface-variant': '#424841',
+        'outline': '#727971',
+        'outline-variant': '#DCDAD3',
+        'scrim': '#000000',
+        'night-bg': '#000000',
+        'night-surface': '#080100',
+        'night-surface-high': '#120301',
+        'night-red': '#E83E28',
+        'night-red-bright': '#FF5A36',
+        'night-red-dim': '#7A180D',
+        'night-border': '#4D1109',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-scrim text-on-primary font-body antialiased">
+  <div class="relative min-h-[884px] flex flex-col justify-between max-w-md mx-auto overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Full-Screen Camera Viewfinder Image -->
+    <img src="https://lh3.googleusercontent.com/aida/ALJJyrCY9xmhQFEXamtqda4NGKPLA4ax-newXePlB99klHZa-GcNY7ZBeRW_s_dqRGjADf1tRxgCHnz2Ro4UE5ABAByytFyAB9F37gsfkotqoc72H0PLVpQzCrjPqQtaMi2135PpzGu31ysejjOT8dIhganVrfFqvGBxkxfELWvZGW0XVKmCO6KzhpBak_Zv7fQbho3vNLJSl4O3huoVrgRAuZ3a8hJDoGiTrq5um3J63DsApJlGMBVcNsmbN5_hQxs" alt="Vista previa de cámara enfocando flores y hojas de guayacán amarillo" class="absolute inset-0 w-full h-full object-cover">
+    <div class="absolute inset-0 bg-gradient-to-b from-scrim/70 via-transparent to-scrim/80 pointer-events-none"></div>
+
+    <!-- Top Bar with Persistent Offline Pill & Organ Chips -->
+    <header class="relative z-10 flex flex-col gap-gutter-md px-gutter-md pt-gutter-md">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <button data-component-id="camera-button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Cerrar cámara" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-scrim/55 text-on-primary shadow-sm">
+          <span class="material-symbols-outlined text-[22px]">close</span>
+        </button>
+
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest/90 text-on-surface shadow-sm font-label text-label-md" data-design-text-token="label-md">
+          <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">offline_pin</span>
+          <span>Offline</span>
+        </span>
+
+        <button data-component-id="camera-button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Modo noche" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-scrim/55 text-on-primary shadow-sm">
+          <span class="material-symbols-outlined text-[22px]">dark_mode</span>
+        </button>
+      </div>
+
+      <!-- Organ Chips -->
+      <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Órgano a fotografiar">
+        <button data-component-id="camera-chip-selected" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="true" class="inline-flex items-center justify-center gap-gutter-xs min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-guayacan text-on-guayacan shadow-sm font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+          <span data-design-text-token="label-md">Hoja</span>
+        </button>
+        <button data-component-id="camera-chip" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="inline-flex items-center justify-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-scrim/55 text-on-primary font-label text-label-md">
+          <span data-design-text-token="label-md">Flor</span>
+        </button>
+        <button data-component-id="camera-chip" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="inline-flex items-center justify-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-scrim/55 text-on-primary font-label text-label-md">
+          <span data-design-text-token="label-md">Fruto</span>
+        </button>
+        <button data-component-id="camera-chip" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="inline-flex items-center justify-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-scrim/55 text-on-primary font-label text-label-md">
+          <span data-design-text-token="label-md">Corteza</span>
+        </button>
+        <button data-component-id="camera-chip" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="inline-flex items-center justify-center min-h-[36px] px-gutter-md py-gutter-xs rounded-full bg-scrim/55 text-on-primary font-label text-label-md">
+          <span data-design-text-token="label-md">Árbol completo</span>
+        </button>
+      </div>
+
+      <!-- Small Hint Text -->
+      <p class="font-body text-body-sm text-on-primary bg-scrim/55 px-gutter-md py-gutter-sm rounded-md text-pretty" data-design-text-token="body-sm">
+        Para árboles, la hoja y la flor ayudan más que el árbol entero
+      </p>
+    </header>
+
+    <!-- Soft Frame Guide -->
+    <main class="relative z-10 flex-1 flex items-center justify-center px-gutter-xl">
+      <div class="w-full aspect-[3/4] max-h-80 relative flex items-center justify-center">
+        <div class="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-guayacan rounded-tl-lg"></div>
+        <div class="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-guayacan rounded-tr-lg"></div>
+        <div class="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-guayacan rounded-bl-lg"></div>
+        <div class="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-guayacan rounded-br-lg"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Camera Controls (Primary Shutter in Thumb Reach) -->
+    <footer class="relative z-10 px-gutter-lg pb-gutter-lg pt-gutter-md flex items-center justify-between gap-gutter-md">
+      <button type="button" aria-label="Abrir galería" class="w-14 h-14 rounded-md overflow-hidden shadow-md shrink-0">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDoyI2q_j8Ayhot7SHvwjFLzP5bsT2v3mrXkx3iJ07FFbsgWqFX7q9E0Kx9U_OfdhC-iM064_ERjUanTReUDKwC4JszX8LP6zpzT7kCC4pVZby52Xxdo0DbHbwhUZRDlbqu5aYLxniueucg9dCOOG9A9DmN-FhtocUDQXB5gI5jP9AsvJgxScTKZO3L0Nv57vRxEuOZRYNFRhm5a9Q8WzalnDb7kBMSULzbXMBjmDi910MenDRD1w" alt="Última foto en galería" class="w-full h-full object-cover">
+      </button>
+
+      <button type="button" aria-label="Tomar foto" class="w-20 h-20 rounded-full border-4 border-on-primary bg-primary/80 flex items-center justify-center shadow-lg transition-transform duration-state-change active:scale-95">
+        <span class="w-14 h-14 rounded-full bg-on-primary"></span>
+      </button>
+
+      <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs min-w-[56px] min-h-[56px] px-gutter-sm py-gutter-xs rounded-md bg-scrim/55 text-on-primary shadow-sm">
+        <span class="material-symbols-outlined text-[24px] text-guayacan" aria-hidden="true">mic</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Sonido</span>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

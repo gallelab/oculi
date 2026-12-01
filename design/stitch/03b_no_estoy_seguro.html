@@ -1,0 +1,242 @@
+<!-- 3B. No estoy seguro -->
+<!DOCTYPE html><html lang="es-CO"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oculi — No estoy seguro</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#17381F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#2E4F34',
+        'on-primary-container': '#D4FBD5',
+        'secondary': '#45664D',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EFEEE9',
+        'on-secondary-container': '#1B1C19',
+        'guayacan': '#F7BE2B',
+        'on-guayacan': '#261A00',
+        'guayacan-container': '#FFEFD4',
+        'on-guayacan-container': '#402D00',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#451A03',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'background': '#FAF9F4',
+        'on-background': '#1B1C19',
+        'surface': '#FAF9F4',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5F4EF',
+        'surface-container': '#EFEEE9',
+        'surface-container-high': '#E9E8E3',
+        'surface-container-highest': '#E3E3DE',
+        'on-surface': '#1B1C19',
+        'surface-variant': '#EFEEE9',
+        'on-surface-variant': '#424841',
+        'outline': '#727971',
+        'outline-variant': '#DCDAD3',
+        'scrim': '#000000',
+        'night-bg': '#000000',
+        'night-surface': '#080100',
+        'night-surface-high': '#120301',
+        'night-red': '#E83E28',
+        'night-red-bright': '#FF5A36',
+        'night-red-dim': '#7A180D',
+        'night-border': '#4D1109',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-background" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Bar with Back & Persistent Offline Pill -->
+    <header class="sticky top-0 z-20 bg-surface/95 px-gutter-md py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Volver a cámara" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-container-lowest/90 text-on-surface shadow-sm">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </button>
+        <h1 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">No estoy seguro</h1>
+      </div>
+
+      <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-surface-container-lowest text-on-surface shadow-sm font-label text-label-md shrink-0" data-design-text-token="label-md">
+        <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">offline_pin</span>
+        <span>Offline</span>
+      </span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-md pb-gutter-lg flex flex-col justify-between gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-md">
+        <!-- Calm Amber Banner (Not Alarming) -->
+        <div class="flex items-start gap-gutter-sm p-gutter-md rounded-lg bg-guayacan-container text-on-guayacan-container shadow-sm">
+          <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">info</span>
+          <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">
+            No estoy seguro — posible especie fuera de la guía. Toca una candidata para comparar.
+          </p>
+        </div>
+
+        <!-- 3 Large Candidate Cards with Thumbnails to Tap & Compare -->
+        <div class="flex flex-col gap-gutter-md">
+          <a href="#" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex items-center gap-gutter-md p-gutter-sm rounded-lg bg-surface-container-lowest shadow-sm transition-transform duration-state-change active:scale-[0.99]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA-hR_d_nABPOk0lzFuUPZsoCGYBNCRp2hutwqoclb9-eSwugU4BoWQiz9lri4he2i1IP95hfqtA2yIKBd9s8e2sM-Qfb1PFCQK4hBtCXzHGmAU3-_VRVoDK0ZftGzxr_VgCAnoc0hCa4vnnB0Ph_1VD_TGigKGck_wfTMM0C3aNYfAMqKs7qkOogkgn6gYD07YZEEqptrxGh__V6IjvD91KdUKzzNBKeBpdmtzVh4bkL6-I4se1A" alt="Yarumo blanco" class="w-20 h-20 rounded-md object-cover shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-title-lg text-on-surface truncate" data-design-text-token="title-lg">Yarumo blanco</h2>
+              <p class="font-body text-body-sm italic text-on-surface-variant truncate" data-design-text-token="body-sm">Cecropia telealba</p>
+              <div class="inline-flex items-center gap-gutter-sm">
+                <div class="inline-flex items-center gap-gutter-xs" aria-hidden="true">
+                  <span class="w-2 h-2 rounded-full bg-primary"></span>
+                  <span class="w-2 h-2 rounded-full bg-primary"></span>
+                  <span class="w-2 h-2 rounded-full bg-surface-container-high"></span>
+                </div>
+                <span class="font-mono text-mono-md tabular-nums text-on-surface-variant" data-design-text-token="mono-md">58 %</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <a href="#" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex items-center gap-gutter-md p-gutter-sm rounded-lg bg-surface-container-lowest shadow-sm transition-transform duration-state-change active:scale-[0.99]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDRfaC7DDgGYt38BWP9fbqPdO8R49qzLW75VhD684QOgJnyjejMwi0r-K9qKF9q3_xiX5t7-r7NFXnY1NE5qdv7srmyUnc6O1obfsN98dRbcuc5M_F29BPXQGluXZ9ema_7GjL2oEUizGJ2sRCkwevKyTzZJKc9rNkMUrnknFqwVM__4aZKjBBND1-6kQC22XKQ7QgsklEdnZy70wanjvSRmmzLCd1YnmneQxWcpd9BEkg" alt="Chagualo" class="w-20 h-20 rounded-md object-cover shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-title-lg text-on-surface truncate" data-design-text-token="title-lg">Chagualo</h2>
+              <p class="font-body text-body-sm italic text-on-surface-variant truncate" data-design-text-token="body-sm">Clusia multiflora</p>
+              <div class="inline-flex items-center gap-gutter-sm">
+                <div class="inline-flex items-center gap-gutter-xs" aria-hidden="true">
+                  <span class="w-2 h-2 rounded-full bg-primary"></span>
+                  <span class="w-2 h-2 rounded-full bg-surface-container-high"></span>
+                  <span class="w-2 h-2 rounded-full bg-surface-container-high"></span>
+                </div>
+                <span class="font-mono text-mono-md tabular-nums text-on-surface-variant" data-design-text-token="mono-md">27 %</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <a href="#" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex items-center gap-gutter-md p-gutter-sm rounded-lg bg-surface-container-lowest shadow-sm transition-transform duration-state-change active:scale-[0.99]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrADf46u2PCTezN1t3N0ee3sTPmlk797kQyMB0rSuFtNO_mQpNVBMdmyrr8z6nHDg8ZFHb_0pazPhdTOL2IxaVIeyfh4EHdisQFoPF8ABWke1JtrMC7UU1CnKpv53rP4y8jigxpnIz38ZLSFyaJ1WLBaRK63-Zb-yLJv3_nRqYCxEfAmLrkuPHLmjUG37_Uh4BfrXbupzwMNaVK63MONX3h9czKH0-i7EH1F-T0lisbg8BqQK0evWJPUq88" alt="Roble colombiano" class="w-20 h-20 rounded-md object-cover shrink-0">
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-title-lg text-on-surface truncate" data-design-text-token="title-lg">Roble colombiano</h2>
+              <p class="font-body text-body-sm italic text-on-surface-variant truncate" data-design-text-token="body-sm">Quercus humboldtii</p>
+              <div class="inline-flex items-center gap-gutter-sm">
+                <div class="inline-flex items-center gap-gutter-xs" aria-hidden="true">
+                  <span class="w-2 h-2 rounded-full bg-primary"></span>
+                  <span class="w-2 h-2 rounded-full bg-surface-container-high"></span>
+                  <span class="w-2 h-2 rounded-full bg-surface-container-high"></span>
+                </div>
+                <span class="font-mono text-mono-md tabular-nums text-on-surface-variant" data-design-text-token="mono-md">15 %</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[22px] text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Primary Button with Missing Organ Icon -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-lg py-gutter-md rounded-full bg-primary text-on-primary shadow-md font-label text-label-lg">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">park</span>
+        <span data-design-text-token="label-lg">Agregar foto de la corteza</span>
+      </button>
+    </main>
+
+    <!-- Shared Bottom Navigation (Screens 3-5) -->
+    <nav aria-label="Navegación principal" class="sticky bottom-0 z-20 bg-surface-container-lowest shadow-md px-gutter-sm py-gutter-sm grid grid-cols-4 gap-gutter-xs">
+      <a href="#" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-primary">
+        <span class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full bg-surface-container">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">photo_camera</span>
+        </span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Identificar</span>
+      </a>
+      <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-on-surface-variant">
+        <span class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]">map</span>
+        </span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Mapa</span>
+      </a>
+      <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-on-surface-variant">
+        <span class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]">collections_bookmark</span>
+        </span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Colección</span>
+      </a>
+      <a href="#" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-on-surface-variant">
+        <span class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]">tune</span>
+        </span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Ajustes</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>
