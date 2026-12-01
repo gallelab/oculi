@@ -156,6 +156,7 @@ def extract_headless_and_verify_linear_head(
     full_onnx_path: Path,
     headless_onnx_path: Path,
     test_windows: np.ndarray,
+    tf_model: Any | None = None,
 ) -> tuple[bool, np.ndarray | None, np.ndarray | None, dict[str, Any]]:
     """Extract embedding-only Perch ONNX and numerically verify whether label == embedding @ W + b."""
     onnx.utils.extract_model(
@@ -168,20 +169,58 @@ def extract_headless_and_verify_linear_head(
     m_head = onnx.load(str(headless_onnx_path))
     onnx.save_model(m_head, str(headless_onnx_path), save_as_external_data=False)
 
-    # Inspect full ONNX graph to locate the linear classification head weights [1536, 14795] / [14795, 1536] and bias [14795]
+    # Inspect full ONNX graph (both initializers and Constant nodes) to locate linear head weights
     full_model = onnx.load(str(full_onnx_path))
-    inits = {init.name: onnx.numpy_helper.to_array(init) for init in full_model.graph.initializer}
+    tensors: dict[str, np.ndarray] = {}
+    for init in full_model.graph.initializer:
+        tensors[init.name] = onnx.numpy_helper.to_array(init)
+    for node in full_model.graph.node:
+        if node.op_type == "Constant":
+            for attr in node.attribute:
+                if attr.name == "value" and attr.HasField("t"):
+                    out_name = node.output[0] if node.output else node.name
+                    tensors[out_name] = onnx.numpy_helper.to_array(attr.t)
 
     W_14795_1536: np.ndarray | None = None
     b_14795: np.ndarray | None = None
 
-    for name, arr in inits.items():
+    for _name, arr in tensors.items():
         if arr.shape == (1536, 14795):
             W_14795_1536 = arr.T.astype(np.float32)
         elif arr.shape == (14795, 1536):
             W_14795_1536 = arr.astype(np.float32)
         elif arr.shape == (14795,) or arr.shape == (1, 14795):
             b_14795 = arr.reshape((14795,)).astype(np.float32)
+
+    # Fallback: check TF SavedModel variables if ONNX folded/quantized the head
+    if W_14795_1536 is None and tf_model is not None and hasattr(tf_model, "variables"):
+        for var in tf_model.variables:
+            arr = var.numpy()
+            if arr.shape == (1536, 14795):
+                W_14795_1536 = arr.T.astype(np.float32)
+            elif arr.shape == (14795, 1536):
+                W_14795_1536 = arr.astype(np.float32)
+            elif (arr.shape == (14795,) or arr.shape == (1, 14795)) and b_14795 is None:
+                b_14795 = arr.reshape((14795,)).astype(np.float32)
+
+    if W_14795_1536 is None:
+        # Log diagnostic info about tensors with 14795 and nodes feeding 'label'
+        cand_shapes = [(k, v.shape, str(v.dtype)) for k, v in tensors.items() if 14795 in v.shape]
+        prod_map = {o: n for n in full_model.graph.node for o in n.output}
+        chain = []
+        q = ["label"]
+        seen_q = set()
+        while q and len(chain) < 12:
+            cur = q.pop(0)
+            if cur in seen_q or cur not in prod_map:
+                continue
+            seen_q.add(cur)
+            nd = prod_map[cur]
+            chain.append(f"{nd.op_type}({list(nd.input)} -> {list(nd.output)})")
+            for inp in nd.input:
+                if inp in prod_map:
+                    q.append(inp)
+        print(f"[warn] Perch linear head W(1536,14795) not found. 14795-tensors={cand_shapes[:10]} label_chain={chain}")
 
     opts = ort.SessionOptions()
     opts.enable_cpu_mem_arena = False
@@ -700,6 +739,7 @@ def main() -> None:
         pro_onnx_dest,
         headless_raw_path,
         test_windows,
+        tf_model=tf_model,
     )
 
     subset_info: dict[str, Any] = {"available": False}
