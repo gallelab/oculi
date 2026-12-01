@@ -1,24 +1,37 @@
 package org.gallelab.oculi.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.FlutterDash
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.PestControl
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,12 +40,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -42,19 +58,76 @@ import org.gallelab.oculi.data.TaxonGroup
 import org.gallelab.oculi.ui.theme.NightBg
 import org.gallelab.oculi.ui.theme.NightBorder
 import org.gallelab.oculi.ui.theme.NightRed
-import org.gallelab.oculi.ui.theme.NightRedDim
 import org.gallelab.oculi.ui.theme.NightSurface
-import org.gallelab.oculi.ui.theme.NightSurfaceHigh
 import org.gallelab.oculi.ui.theme.OculiMonoStyle
 import org.gallelab.oculi.ui.theme.OculiRadii
 import org.gallelab.oculi.ui.theme.OculiSpacing
 import org.gallelab.oculi.ui.theme.OculiTheme
-import org.gallelab.oculi.ui.theme.PrimaryContainerForest
-import org.gallelab.oculi.ui.theme.PrimaryForest
-import org.gallelab.oculi.ui.theme.SecondaryLeaf
 
 /**
- * Persistent Offline indicator pill shown across Stitch screens.
+ * Local bundled WebP photo lookup for Stitch screens and Valle del Cauca species.
+ * Zero remote URLs; 100% offline.
+ */
+object StitchArtwork {
+    @DrawableRes
+    fun forSpecies(
+        slug: String?,
+        group: TaxonGroup?,
+        preferWideHero: Boolean = false,
+    ): Int {
+        val key = slug?.lowercase().orEmpty()
+        return when {
+            key.contains("handroanthus") || key.contains("guayacan") ->
+                if (preferWideHero) R.drawable.stitch_guayacan_tree else R.drawable.stitch_guayacan_flowers
+            key.contains("cecropia") || key.contains("yarumo") -> R.drawable.stitch_yarumo_blanco
+            key.contains("clusia") || key.contains("chagualo") -> R.drawable.stitch_chagualo
+            key.contains("quercus") || key.contains("roble") -> R.drawable.stitch_roble_colombiano
+            key.contains("momotus") || key.contains("barranquero") -> R.drawable.stitch_barranquero_andino
+            key.contains("andinobates") || key.contains("oophaga") -> R.drawable.stitch_rana_cauca
+            key.contains("pitangus") || key.contains("bichofue") -> R.drawable.stitch_bichofue_griton
+            key.contains("thraupis") || key.contains("azulejo") -> R.drawable.stitch_azulejo_comun
+            else -> when (group) {
+                TaxonGroup.TREES -> if (preferWideHero) R.drawable.stitch_guayacan_tree else R.drawable.stitch_guayacan_flowers
+                TaxonGroup.BIRDS -> R.drawable.stitch_barranquero_andino
+                TaxonGroup.FROGS -> R.drawable.stitch_rana_cauca
+                TaxonGroup.INSECTS -> R.drawable.stitch_mariposa_morpho
+                TaxonGroup.UNKNOWN, null -> R.drawable.stitch_guayacan_flowers
+            }
+        }
+    }
+}
+
+private val RedNightColorMatrix = ColorMatrix(
+    floatArrayOf(
+        0.55f, 0.25f, 0.05f, 0f, 0f,
+        0.04f, 0.03f, 0.01f, 0f, 0f,
+        0.01f, 0.01f, 0.01f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    ),
+)
+
+/**
+ * Local bundled WebP image that automatically preserves night vision in Red Night Mode.
+ */
+@Composable
+fun LocalFieldPhoto(
+    @DrawableRes resId: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
+    val isNight = OculiTheme.colors.isNightMode
+    Image(
+        painter = painterResource(id = resId),
+        contentDescription = contentDescription,
+        contentScale = contentScale,
+        colorFilter = if (isNight) ColorFilter.colorMatrix(RedNightColorMatrix) else null,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Persistent Offline indicator pill shown across all Stitch screens.
  */
 @Composable
 fun OfflinePill(
@@ -62,7 +135,7 @@ fun OfflinePill(
     forceNightStyle: Boolean = false,
 ) {
     val isNight = forceNightStyle || OculiTheme.colors.isNightMode
-    val containerColor = if (isNight) NightSurface else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f)
+    val containerColor = if (isNight) NightSurface else MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.90f)
     val textColor = if (isNight) NightRed else MaterialTheme.colorScheme.onSurface
     val iconColor = if (isNight) NightRed else MaterialTheme.colorScheme.primary
     val border = if (isNight) BorderStroke(1.dp, NightBorder) else null
@@ -111,10 +184,11 @@ fun CircularIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.90f),
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     border: BorderStroke? = null,
-    size: Dp = OculiSpacing.MinTouchTarget,
+    size: Dp = 44.dp,
+    iconSize: Dp = 20.dp,
 ) {
     Surface(
         onClick = onClick,
@@ -129,7 +203,7 @@ fun CircularIconButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(iconSize),
             )
         }
     }
@@ -142,6 +216,7 @@ fun CircularIconButton(
 fun ConfidenceDotsIndicator(
     score: Float,
     modifier: Modifier = Modifier,
+    dotSize: Dp = 10.dp,
 ) {
     val pct = (score.coerceIn(0f, 1f) * 100f).toInt()
     val filledDots = when {
@@ -162,7 +237,7 @@ fun ConfidenceDotsIndicator(
             for (i in 1..3) {
                 Box(
                     modifier = Modifier
-                        .size(9.dp)
+                        .size(dotSize)
                         .clip(CircleShape)
                         .background(
                             if (i <= filledDots) {
@@ -213,7 +288,7 @@ fun TaxonGroupPill(
         color = bg,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
         ) {
@@ -221,7 +296,7 @@ fun TaxonGroupPill(
                 imageVector = taxonGroupIcon(group),
                 contentDescription = null,
                 tint = fg,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(14.dp),
             )
             Text(
                 text = taxonGroupSingularLabel(group),
@@ -233,127 +308,144 @@ fun TaxonGroupPill(
 }
 
 /**
- * Local vector/canvas misty cloud-forest artwork for Valle del Cauca (no remote URLs).
+ * Full-bleed misty cloud-forest photo fading smoothly into warm off-white background (Stitch 1B/1C).
  */
 @Composable
 fun CloudForestHeroBackdrop(
     modifier: Modifier = Modifier,
 ) {
-    val isNight = OculiTheme.colors.isNightMode
     val bgColor = MaterialTheme.colorScheme.background
-    val topSky = if (isNight) NightBg else Color(0xFF23472C)
-    val midMist = if (isNight) NightSurface else Color(0xFF476B50)
-    val ridgeFar = if (isNight) NightSurfaceHigh else Color(0xFF2E4F34)
-    val ridgeNear = if (isNight) NightBorder.copy(alpha = 0.6f) else PrimaryForest
-    val sunGlow = if (isNight) NightRedDim.copy(alpha = 0.25f) else Color(0x55F7BE2B)
-
     Box(modifier = modifier) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(topSky, midMist, bgColor),
-                    startY = 0f,
-                    endY = h,
+        LocalFieldPhoto(
+            resId = R.drawable.stitch_hero_cloud_forest,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = 0.25f),
+                            Color.Transparent,
+                            bgColor,
+                        ),
+                    ),
                 ),
-            )
-
-            // Soft Andean morning sun / mist glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(sunGlow, Color.Transparent),
-                    center = Offset(w * 0.72f, h * 0.26f),
-                    radius = w * 0.55f,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(176.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            bgColor.copy(alpha = 0.90f),
+                            bgColor,
+                        ),
+                    ),
                 ),
-                radius = w * 0.55f,
-                center = Offset(w * 0.72f, h * 0.26f),
-            )
-
-            // Far Farallones mountain ridge
-            val farPath = Path().apply {
-                moveTo(0f, h * 0.55f)
-                quadraticTo(w * 0.25f, h * 0.34f, w * 0.52f, h * 0.48f)
-                quadraticTo(w * 0.78f, h * 0.60f, w, h * 0.38f)
-                lineTo(w, h)
-                lineTo(0f, h)
-                close()
-            }
-            drawPath(farPath, color = ridgeFar.copy(alpha = 0.72f))
-
-            // Near cloud-forest canopy silhouette
-            val nearPath = Path().apply {
-                moveTo(0f, h * 0.66f)
-                quadraticTo(w * 0.22f, h * 0.52f, w * 0.48f, h * 0.64f)
-                quadraticTo(w * 0.74f, h * 0.74f, w, h * 0.56f)
-                lineTo(w, h)
-                lineTo(0f, h)
-                close()
-            }
-            drawPath(nearPath, color = ridgeNear.copy(alpha = 0.85f))
-
-            // Smooth fade into warm off-white / night background at bottom
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, bgColor.copy(alpha = 0.92f), bgColor),
-                    startY = h * 0.50f,
-                    endY = h,
-                ),
-            )
-        }
+        )
     }
 }
 
 /**
- * Local botanical/wildlife placeholder artwork for species cards and hero headers (zero remote images).
+ * Local bundled WebP species photo (with optional slug override) for cards and editorial headers.
  */
 @Composable
 fun SpeciesArtworkPlaceholder(
     group: TaxonGroup?,
     modifier: Modifier = Modifier,
-    iconSize: Dp = 44.dp,
-    showIcon: Boolean = true,
+    slug: String? = null,
+    preferWideHero: Boolean = false,
+) {
+    LocalFieldPhoto(
+        resId = StitchArtwork.forSpecies(slug = slug, group = group, preferWideHero = preferWideHero),
+        contentDescription = null,
+        modifier = modifier,
+    )
+}
+
+enum class OculiBottomTab(
+    val route: String,
+    val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+) {
+    IDENTIFY("identify", R.string.nav_photo_id, Icons.Filled.PhotoCamera, Icons.Outlined.PhotoCamera),
+    MAP("map", R.string.nav_map, Icons.Filled.Map, Icons.Outlined.Map),
+    COLLECTION("collection", R.string.nav_collection, Icons.Filled.CollectionsBookmark, Icons.Outlined.CollectionsBookmark),
+    SETTINGS("settings", R.string.nav_settings, Icons.Filled.Tune, Icons.Outlined.Tune),
+}
+
+/**
+ * Exact Stitch 4-tab bottom navigation bar:
+ * bg-surface-container-lowest (#FFFFFF), shadow-md, 4 equal columns,
+ * pill bg-surface-container (#EFEEE9) behind 22dp active icon, label-md (12sp SemiBold).
+ */
+@Composable
+fun OculiBottomNavBar(
+    selectedTab: OculiBottomTab,
+    onSelectTab: (OculiBottomTab) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val isNight = OculiTheme.colors.isNightMode
-    val resolvedGroup = group ?: TaxonGroup.TREES
-
-    val gradientColors = if (isNight) {
-        listOf(NightSurfaceHigh, NightBg)
-    } else {
-        when (resolvedGroup) {
-            TaxonGroup.TREES, TaxonGroup.UNKNOWN -> listOf(PrimaryForest, PrimaryContainerForest, SecondaryLeaf)
-            TaxonGroup.BIRDS -> listOf(Color(0xFF1F4238), Color(0xFF396B59), Color(0xFF5D8A6E))
-            TaxonGroup.FROGS -> listOf(Color(0xFF284326), Color(0xFF476E3A), Color(0xFF7B8E42))
-            TaxonGroup.INSECTS -> listOf(Color(0xFF3D3418), Color(0xFF6B5A24), Color(0xFFA6862C))
-        }
-    }
-    val iconTint = if (isNight) NightRed.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.78f)
-    val accentDot = if (isNight) NightRedDim.copy(alpha = 0.35f) else Color(0x33F7BE2B)
-
-    Box(
-        modifier = modifier.background(Brush.linearGradient(gradientColors)),
-        contentAlignment = Alignment.Center,
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = if (isNight) 0.dp else 8.dp,
+        border = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null,
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                color = accentDot,
-                radius = size.minDimension * 0.45f,
-                center = Offset(size.width * 0.82f, size.height * 0.22f),
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = if (isNight) 0.03f else 0.08f),
-                radius = size.minDimension * 0.32f,
-                center = Offset(size.width * 0.18f, size.height * 0.80f),
-            )
-        }
-        if (showIcon) {
-            Icon(
-                imageVector = if (group != null) taxonGroupIcon(group) else Icons.Filled.Eco,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(iconSize),
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = OculiSpacing.GutterSm, vertical = OculiSpacing.GutterSm),
+            horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+        ) {
+            for (tab in OculiBottomTab.entries) {
+                val selected = tab == selectedTab
+                val contentColor = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(OculiRadii.Md)
+                        .clickable(role = Role.Tab, onClick = { onSelectTab(tab) })
+                        .padding(vertical = OculiSpacing.GutterXs),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(OculiRadii.Pill)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+                            )
+                            .padding(horizontal = OculiSpacing.GutterMd, vertical = OculiSpacing.GutterXs),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(tab.labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = contentColor,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }

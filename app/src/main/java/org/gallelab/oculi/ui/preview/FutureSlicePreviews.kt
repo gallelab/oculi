@@ -21,21 +21,24 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.FlutterDash
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Park
+import androidx.compose.material.icons.filled.PestControl
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -50,11 +53,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -62,11 +67,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.gallelab.oculi.R
 import org.gallelab.oculi.data.TaxonGroup
 import org.gallelab.oculi.ui.components.BottomSheetDragHandle
 import org.gallelab.oculi.ui.components.CircularIconButton
+import org.gallelab.oculi.ui.components.LocalFieldPhoto
 import org.gallelab.oculi.ui.components.OfflinePill
 import org.gallelab.oculi.ui.components.SpeciesArtworkPlaceholder
 import org.gallelab.oculi.ui.theme.NightBg
@@ -87,15 +94,17 @@ import org.gallelab.oculi.ui.theme.PrimaryContainerForest
 private data class SampleSightingCard(
     val commonName: String,
     val scientificName: String,
+    val slug: String,
     val group: TaxonGroup,
     val count: Int,
+    val placeholderIcon: ImageVector? = null,
 )
 
 private val SAMPLE_SIGHTINGS = listOf(
-    SampleSightingCard("Guayacán amarillo", "Handroanthus chrysanthus", TaxonGroup.TREES, 3),
-    SampleSightingCard("Barranquero andino", "Momotus aequatorialis", TaxonGroup.BIRDS, 4),
-    SampleSightingCard("Yarumo blanco", "Cecropia telealba", TaxonGroup.TREES, 2),
-    SampleSightingCard("Rana del Cauca", "Andinobates bombetes", TaxonGroup.FROGS, 1),
+    SampleSightingCard("Guayacán amarillo", "Handroanthus chrysanthus", "handroanthus-chrysanthus", TaxonGroup.TREES, 3),
+    SampleSightingCard("Barranquero andino", "Momotus aequatorialis", "momotus-aequatorialis", TaxonGroup.BIRDS, 4),
+    SampleSightingCard("Yarumo blanco", "Cecropia telealba", "cecropia", TaxonGroup.TREES, 2, Icons.Filled.Eco),
+    SampleSightingCard("Rana del Cauca", "Andinobates bombetes", "andinobates-bombetes", TaxonGroup.FROGS, 1, Icons.Filled.PestControl),
 )
 
 /**
@@ -125,58 +134,68 @@ fun MapCollectionPreviewScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState()),
     ) {
-        // Top Stylized Local Offline Map of Cali & Farallones (zero remote images)
+        // Top Offline Map of Cali & Western Mountains (local bundled WebP)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(340.dp),
+                .height(360.dp),
         ) {
-            LocalCaliTopographicMapPlaceholder(modifier = Modifier.fillMaxSize())
+            LocalFieldPhoto(
+                resId = R.drawable.stitch_map_cali_farallones,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+            )
 
-            // Persistent Top-Bar Offline Pill + Preview Badge
-            Row(
+            // Persistent Top-Bar Offline Pill
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(OculiSpacing.GutterMd),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = OculiRadii.Pill,
-                    color = OculiTheme.colors.guayacanContainer,
-                ) {
-                    Text(
-                        text = stringResource(R.string.preview_badge),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = OculiTheme.colors.onGuayacanContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                }
-                OfflinePill()
+                OfflinePill(modifier = Modifier.align(Alignment.TopEnd))
             }
 
-            // Green Cluster Pins (12, 5, 3)
+            // Custom Green Cluster Pins (12, 5, 3)
             MapClusterPin(
                 count = "12",
+                size = 44.dp,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 56.dp, top = 96.dp),
+                    .padding(start = 56.dp, top = 80.dp),
             )
             MapClusterPin(
                 count = "5",
+                size = 40.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = 64.dp, top = 140.dp),
+                    .padding(end = 64.dp, top = 144.dp),
             )
             MapClusterPin(
                 count = "3",
+                size = 36.dp,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 72.dp),
+                    .padding(bottom = 84.dp),
             )
 
-            // OSM Attribution badge
+            // Individual teardrop pins (park, flutter_dash)
+            MapTeardropPin(
+                icon = Icons.Filled.Park,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 112.dp),
+            )
+            MapTeardropPin(
+                icon = Icons.Filled.FlutterDash,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 64.dp, bottom = 96.dp),
+            )
+
+            // OSM Attribution
             Surface(
                 shape = OculiRadii.Sm,
                 color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
@@ -193,24 +212,28 @@ fun MapCollectionPreviewScreen(
             }
         }
 
-        // Overlapping Rounded Bottom Sheet: Mi colección
+        // Draggable Bottom Sheet: Mi colección
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .offset(y = (-24).dp),
             shape = OculiRadii.SheetTop,
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = if (isNight) 0.dp else 8.dp,
+            shadowElevation = if (isNight) 0.dp else 10.dp,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = OculiSpacing.GutterMd, vertical = OculiSpacing.GutterMd),
+                    .padding(horizontal = OculiSpacing.GutterMd, vertical = OculiSpacing.GutterSm),
                 verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterMd),
             ) {
-                BottomSheetDragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
+                BottomSheetDragHandle(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = OculiSpacing.GutterXs),
+                )
 
-                // Header + Gamification progress bar + Export menu icon
+                // Header + Gamification Progress Line + Menu Icon
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -248,7 +271,7 @@ fun MapCollectionPreviewScreen(
                     )
                 }
 
-                // Filter Chips
+                // Filter Chips (Stitch 5B)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -263,39 +286,44 @@ fun MapCollectionPreviewScreen(
                     )
                     for ((group, labelRes) in groups) {
                         val selected = selectedGroup == group
-                        FilterChip(
-                            selected = selected,
+                        Surface(
                             onClick = { selectedGroup = group },
                             shape = OculiRadii.Pill,
-                            leadingIcon = if (selected) {
-                                {
+                            color = if (selected) {
+                                OculiTheme.colors.guayacanContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            },
+                            contentColor = if (selected) {
+                                OculiTheme.colors.onGuayacanContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            shadowElevation = if (isNight) 0.dp else 2.dp,
+                            modifier = Modifier.heightIn(min = 36.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = OculiSpacing.GutterMd, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                            ) {
+                                if (selected) {
                                     Icon(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
                                     )
                                 }
-                            } else {
-                                null
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                selectedContainerColor = OculiTheme.colors.guayacanContainer,
-                                selectedLabelColor = OculiTheme.colors.onGuayacanContainer,
-                                selectedLeadingIconColor = OculiTheme.colors.onGuayacanContainer,
-                            ),
-                            label = {
                                 Text(
                                     text = stringResource(labelRes),
                                     style = MaterialTheme.typography.labelMedium,
                                 )
-                            },
-                            modifier = Modifier.heightIn(min = OculiSpacing.MinTouchTarget),
-                        )
+                            }
+                        }
                     }
                 }
 
-                // 2x2 Sample Square Cards Grid
+                // 2x2 Square Collection Cards Grid (Stitch 5B)
                 val rows = SAMPLE_SIGHTINGS.chunked(2)
                 for (rowItems in rows) {
                     Row(
@@ -318,16 +346,28 @@ fun MapCollectionPreviewScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .aspectRatio(1f)
-                                            .clip(OculiRadii.Md),
+                                            .clip(OculiRadii.Md)
+                                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                                        contentAlignment = Alignment.Center,
                                     ) {
-                                        SpeciesArtworkPlaceholder(
-                                            group = item.group,
-                                            iconSize = 38.dp,
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
+                                        if (item.placeholderIcon != null) {
+                                            Icon(
+                                                imageVector = item.placeholderIcon,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(40.dp),
+                                            )
+                                        } else {
+                                            SpeciesArtworkPlaceholder(
+                                                group = item.group,
+                                                slug = item.slug,
+                                                modifier = Modifier.fillMaxSize(),
+                                            )
+                                        }
                                         Surface(
                                             shape = OculiRadii.Pill,
                                             color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.90f),
+                                            shadowElevation = if (isNight) 0.dp else 2.dp,
                                             modifier = Modifier
                                                 .align(Alignment.TopEnd)
                                                 .padding(OculiSpacing.GutterSm),
@@ -363,6 +403,37 @@ fun MapCollectionPreviewScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MapTeardropPin(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .size(32.dp)
+            .rotate(-45f),
+        shape = RoundedCornerShape(
+            topStart = 16.dp,
+            topEnd = 16.dp,
+            bottomEnd = 16.dp,
+            bottomStart = 0.dp,
+        ),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shadowElevation = 4.dp,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(16.dp)
+                    .rotate(45f),
+            )
         }
     }
 }
@@ -468,60 +539,21 @@ private fun FutureSliceGatedPlaceholder(
 @Composable
 private fun MapClusterPin(
     count: String,
+    size: Dp = 42.dp,
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.size(42.dp),
+        modifier = modifier.size(size),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        color = containerColor,
+        contentColor = contentColor,
         shadowElevation = 4.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(text = count, style = OculiMonoStyle)
         }
-    }
-}
-
-@Composable
-private fun LocalCaliTopographicMapPlaceholder(modifier: Modifier = Modifier) {
-    val isNight = OculiTheme.colors.isNightMode
-    val landColor = if (isNight) NightSurface else Color(0xFFE7EBE2)
-    val mountainColor = if (isNight) NightSurfaceHigh else Color(0xFFD5E1CE)
-    val contourColor = if (isNight) NightBorder else Color(0xFFB5C7AE)
-    val riverColor = if (isNight) NightRedDim.copy(alpha = 0.5f) else Color(0xFF9AC0C6)
-
-    Canvas(modifier = modifier.background(landColor)) {
-        val w = size.width
-        val h = size.height
-
-        // Farallones western range shading
-        val mountainPath = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(w * 0.52f, 0f)
-            quadraticTo(w * 0.36f, h * 0.45f, w * 0.48f, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(mountainPath, color = mountainColor)
-
-        // Topographic contour lines
-        for (i in 1..6) {
-            val offset = i * 26.dp.toPx()
-            val contour = Path().apply {
-                moveTo(0f, offset)
-                quadraticTo(w * 0.35f, offset + 40f, w * 0.55f, offset - 15f)
-                quadraticTo(w * 0.78f, offset - 50f, w, offset + 25f)
-            }
-            drawPath(contour, color = contourColor, style = Stroke(width = 1.5.dp.toPx()))
-        }
-
-        // Río Cauca stylized curve
-        val river = Path().apply {
-            moveTo(w * 0.76f, 0f)
-            quadraticTo(w * 0.68f, h * 0.45f, w * 0.80f, h)
-        }
-        drawPath(river, color = riverColor, style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round))
     }
 }
 
@@ -657,7 +689,6 @@ fun ListeningPreviewScreen(
                         drawPath(harmonic1, color = harmonicColor.copy(alpha = 0.7f), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
                         drawPath(harmonic2, color = harmonicColor.copy(alpha = 0.75f), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
 
-                        // Active Guayacán chirp bursts
                         val chirps = listOf(0.16f to 0.24f, 0.28f to 0.35f, 0.60f to 0.68f, 0.74f to 0.83f, 0.87f to 0.95f)
                         for ((x0, x1) in chirps) {
                             val xm = (x0 + x1) / 2f
@@ -705,18 +736,21 @@ fun ListeningPreviewScreen(
             DetectedBirdCard(
                 commonName = "Bichofué gritón",
                 scientificName = "Pitangus sulphuratus",
+                slug = "pitangus-sulphuratus",
                 singing = true,
                 timeAgo = null,
             )
             DetectedBirdCard(
                 commonName = "Barranquero andino",
                 scientificName = "Momotus aequatorialis",
+                slug = "momotus-aequatorialis",
                 singing = true,
                 timeAgo = null,
             )
             DetectedBirdCard(
                 commonName = "Azulejo común",
                 scientificName = "Thraupis episcopus",
+                slug = "thraupis-episcopus",
                 singing = false,
                 timeAgo = stringResource(R.string.listening_recent_sample),
             )
@@ -730,6 +764,7 @@ fun ListeningPreviewScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = OculiSpacing.GutterSm)
@@ -753,6 +788,7 @@ fun ListeningPreviewScreen(
 private fun DetectedBirdCard(
     commonName: String,
     scientificName: String,
+    slug: String,
     singing: Boolean,
     timeAgo: String?,
 ) {
@@ -783,7 +819,7 @@ private fun DetectedBirdCard(
         ) {
             SpeciesArtworkPlaceholder(
                 group = TaxonGroup.BIRDS,
-                iconSize = 28.dp,
+                slug = slug,
                 modifier = Modifier
                     .size(64.dp)
                     .clip(OculiRadii.Md),
@@ -867,7 +903,6 @@ fun NightModePreviewScreen(
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Top Bar with Back, Night Mode toggle pill, and Offline pill
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
@@ -892,7 +927,7 @@ fun NightModePreviewScreen(
                     color = NightSurfaceHigh,
                     contentColor = NightRedBright,
                     border = BorderStroke(1.dp, NightRed),
-                    modifier = Modifier.heightIn(min = OculiSpacing.MinTouchTarget),
+                    modifier = Modifier.heightIn(min = 44.dp),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -922,7 +957,6 @@ fun NightModePreviewScreen(
             )
         }
 
-        // Centered 128dp Record Button + 5-second red waveform
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterLg),
@@ -987,7 +1021,6 @@ fun NightModePreviewScreen(
             }
         }
 
-        // Minimal Red Result Line
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),

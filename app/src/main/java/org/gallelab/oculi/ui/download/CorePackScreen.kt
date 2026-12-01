@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -52,7 +53,9 @@ import org.gallelab.oculi.data.UserSettings
 import org.gallelab.oculi.download.DownloadWorkStatus
 import org.gallelab.oculi.download.ModelTier
 import org.gallelab.oculi.download.StorageChecker
+import org.gallelab.oculi.ui.components.BottomSheetDragHandle
 import org.gallelab.oculi.ui.components.CircularIconButton
+import org.gallelab.oculi.ui.components.CloudForestHeroBackdrop
 import org.gallelab.oculi.ui.components.OfflinePill
 import org.gallelab.oculi.ui.theme.OculiMonoStyle
 import org.gallelab.oculi.ui.theme.OculiRadii
@@ -60,7 +63,7 @@ import org.gallelab.oculi.ui.theme.OculiSpacing
 import org.gallelab.oculi.ui.theme.OculiTheme
 
 /**
- * Offline Core Pack downloader screen styled after Stitch 1B / 1C (circular progress ring + clean cards).
+ * Offline Core Pack downloader screen styled after Stitch 1B / 1C.
  */
 @Composable
 fun CorePackScreen(
@@ -77,6 +80,19 @@ fun CorePackScreen(
         StorageChecker.availableBytes(app.corePackManager.modelsRoot())
     }
 
+    // When actively downloading and manifest is loaded, show Stitch 1C full-screen circular progress layout
+    if ((workStatus.isRunning || workStatus.isEnqueued) && manifestResult is ManifestLoadResult.Loaded) {
+        val packStatus = app.corePackManager.inspectLocalPack(manifestResult.manifest, settings.selectedTier)
+        val totalFormatted = Formatter.formatShortFileSize(context, packStatus.totalBytes)
+        CorePackDownloadingContent(
+            percent = workStatus.percent,
+            totalSizeLabel = totalFormatted,
+            onCancel = { app.corePackManager.cancelDownload() },
+            onBack = onBack,
+        )
+        return
+    }
+
     val isNight = OculiTheme.colors.isNightMode
     val cardBorder = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null
 
@@ -88,7 +104,6 @@ fun CorePackScreen(
             .padding(OculiSpacing.PageMargin),
         verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterMd),
     ) {
-        // Header with Back + Title + Persistent Offline Pill
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -115,7 +130,6 @@ fun CorePackScreen(
             OfflinePill()
         }
 
-        // Tier override chips + Wi-Fi only card
         val proAvailable = (manifestResult as? ManifestLoadResult.Loaded)?.manifest?.proTierAvailable == true
         Surface(
             shape = OculiRadii.Lg,
@@ -228,7 +242,6 @@ fun CorePackScreen(
                 val packStatus = app.corePackManager.inspectLocalPack(manifest, settings.selectedTier)
                 val totalFormatted = Formatter.formatShortFileSize(context, packStatus.totalBytes)
 
-                // Stitch 1C Circular Progress Card when downloading, or 1B Download CTA Card when idle
                 Surface(
                     shape = OculiRadii.Xl,
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -243,132 +256,70 @@ fun CorePackScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterMd),
                     ) {
-                        if (workStatus.isRunning || workStatus.isEnqueued) {
-                            // Stitch 1C Circular Progress Ring (96dp, 6dp stroke, tabular-nums %)
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.size(96.dp),
-                            ) {
-                                CircularProgressIndicator(
-                                    progress = { (workStatus.percent / 100f).coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxSize(),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    strokeWidth = 6.dp,
-                                    strokeCap = StrokeCap.Round,
-                                )
-                                Text(
-                                    text = "${workStatus.percent} %",
-                                    style = OculiMonoStyle.copy(
-                                        fontSize = MaterialTheme.typography.titleMedium.fontSize,
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
+                        Text(
+                            text = if (packStatus.isComplete) {
+                                stringResource(R.string.packs_status_ready)
+                            } else {
+                                stringResource(R.string.packs_status_pending)
+                            },
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = "${packStatus.downloadedFiles}/${packStatus.totalFiles} · " +
+                                "${Formatter.formatShortFileSize(context, packStatus.downloadedBytes)} / $totalFormatted",
+                            style = OculiMonoStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
 
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.packs_downloading_title, totalFormatted),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center,
-                                )
-                                Text(
-                                    text = stringResource(R.string.packs_downloading_can_close),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                )
-                                if (workStatus.currentFile.isNotBlank()) {
-                                    Text(
-                                        text = workStatus.currentFile,
-                                        style = OculiMonoStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                }
-                            }
-
-                            OutlinedButton(
-                                onClick = { app.corePackManager.cancelDownload() },
-                                shape = OculiRadii.Pill,
-                                modifier = Modifier.heightIn(min = OculiSpacing.MinTouchTarget),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.packs_download_cancel),
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-                        } else {
+                        workStatus.error?.let { err ->
                             Text(
-                                text = if (packStatus.isComplete) {
-                                    stringResource(R.string.packs_status_ready)
-                                } else {
-                                    stringResource(R.string.packs_status_pending)
-                                },
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                            )
-                            Text(
-                                text = "${packStatus.downloadedFiles}/${packStatus.totalFiles} · " +
-                                    "${Formatter.formatShortFileSize(context, packStatus.downloadedBytes)} / $totalFormatted",
-                                style = OculiMonoStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
-
-                            workStatus.error?.let { err ->
-                                Text(
-                                    text = err,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-
-                            Button(
-                                onClick = {
-                                    app.corePackManager.enqueueDownload(
-                                        tier = settings.selectedTier,
-                                        wifiOnly = settings.wifiOnlyDownloads,
-                                    )
-                                },
-                                shape = OculiRadii.Pill,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 56.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(modifier = Modifier.size(OculiSpacing.GutterSm))
-                                Text(
-                                    text = stringResource(R.string.packs_download_start, totalFormatted),
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-
-                            Text(
-                                text = stringResource(R.string.tier_wifi_footnote),
+                                text = err,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
                             )
                         }
+
+                        Button(
+                            onClick = {
+                                app.corePackManager.enqueueDownload(
+                                    tier = settings.selectedTier,
+                                    wifiOnly = settings.wifiOnlyDownloads,
+                                )
+                            },
+                            shape = OculiRadii.Pill,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.size(OculiSpacing.GutterSm))
+                            Text(
+                                text = stringResource(R.string.packs_download_start, totalFormatted),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+
+                        Text(
+                            text = stringResource(R.string.tier_wifi_footnote),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
 
-                // Individual files status list
                 Text(
                     text = stringResource(R.string.packs_files_header),
                     style = MaterialTheme.typography.titleMedium,
@@ -413,6 +364,170 @@ fun CorePackScreen(
                                 contentDescription = null,
                                 tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                                 modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Exact Stitch 1C ("Bienvenida — Descargando") layout:
+ * Full-bleed cloud-forest hero fading into #FAF9F4 + rounded #FFFFFF bottom sheet
+ * with 96dp circular progress ring (6dp stroke), percentage, title, and footnote.
+ */
+@Composable
+fun CorePackDownloadingContent(
+    percent: Int,
+    totalSizeLabel: String,
+    onCancel: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
+) {
+    val isNight = OculiTheme.colors.isNightMode
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                CloudForestHeroBackdrop(modifier = Modifier.fillMaxSize())
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = OculiSpacing.GutterMd, vertical = OculiSpacing.GutterMd),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onBack != null) {
+                        CircularIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.ficha_back),
+                            onClick = onBack,
+                        )
+                    } else {
+                        Surface(
+                            shape = OculiRadii.Pill,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.90f),
+                            shadowElevation = if (isNight) 0.dp else 2.dp,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.region_badge_valle),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+                    OfflinePill()
+                }
+
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = OculiSpacing.GutterLg, vertical = OculiSpacing.GutterLg),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = stringResource(R.string.app_subtitle),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = OculiRadii.SheetTop,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = if (isNight) 0.dp else 10.dp,
+                border = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(
+                            start = OculiSpacing.GutterLg,
+                            end = OculiSpacing.GutterLg,
+                            top = OculiSpacing.GutterMd,
+                            bottom = OculiSpacing.GutterLg,
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterMd),
+                ) {
+                    BottomSheetDragHandle()
+
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(96.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            progress = { (percent / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            strokeWidth = 6.dp,
+                            strokeCap = StrokeCap.Round,
+                        )
+                        Text(
+                            text = "$percent %",
+                            style = OculiMonoStyle.copy(
+                                fontSize = MaterialTheme.typography.titleMedium.fontSize,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.packs_downloading_title, totalSizeLabel),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = stringResource(R.string.packs_downloading_can_close),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+
+                    Text(
+                        text = stringResource(R.string.tier_wifi_footnote),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    if (onCancel != null) {
+                        OutlinedButton(
+                            onClick = onCancel,
+                            shape = OculiRadii.Pill,
+                            modifier = Modifier.heightIn(min = OculiSpacing.MinTouchTarget),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.packs_download_cancel),
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         }
                     }
