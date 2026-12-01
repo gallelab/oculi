@@ -529,17 +529,27 @@ def main() -> None:
             f"{pr['embedding_cosine_vs_tf']} | {pr['max_prob_abs_diff_vs_tf']} | {pr['top1_agreement_vs_tf']} |"
         )
 
+    head_verified_flag = hl.get("head_verified", hl.get("linear_head_verified", False))
+    head_max_diff = hl.get("head_max_logit_diff", hl.get("linear_head_max_logit_diff"))
+    basic_birds = audio_export["probes_and_eval"]["basic_audio_eval"].get("birds", {"n_clips": 0, "top1": 0.0, "top3": 0.0})
+    pro_birds = audio_export["probes_and_eval"]["pro_audio_eval"].get("birds", {"n_clips": 0, "top1": 0.0, "top3": 0.0})
     report_lines.extend(
         [
             "",
             f"- **Selected Full Perch ONNX**: `{audio_export['chosen_full_onnx_variant']}`",
-            f"- **Perch Headless Numerical Verification (§12.3)**: `linear_head_verified = {hl['linear_head_verified']}` "
-            f"(max `|label - (embedding @ W + b)|` = `{hl['linear_head_max_logit_diff']}`, headless size = **{hl['headless_size_mb']} MB**).",
-            f"- **Colombia + Confusers + FSD50K Subset Head**: `{sub.get('num_subset_classes', 0)}` rows "
+            f"- **Perch Headless ProtoPNet Verification (§12.3)**: `head_verified = {head_verified_flag}` "
+            f"(max `|label - protopnet(spatial_embedding)|` = `{head_max_diff}`, "
+            f"outputs = `{hl.get('headless_outputs', ['embedding', 'spatial_embedding'])}`, "
+            f"headless size = **{hl['headless_size_mb']} MB**).",
+            f"- **Colombia + Confusers + FSD50K ProtoPNet Subset Head (`OCPH` v{sub.get('schema_version', 2)}, FP16 prototypes)**: "
+            f"`{sub.get('num_subset_classes', 0)}` rows × `{sub.get('num_prototypes_per_class', 4)}` prototypes "
             f"(`{sub.get('non_animal_event_classes', 0)}` FSD50K non-animal classes, **{round(sub.get('size_bytes', 0)/(1024*1024), 2)} MB**).",
             f"- **Local Audio Probes**: `{len(audio_export['probes_and_eval']['probe_classes'])}` classes (`{', '.join(audio_export['probes_and_eval']['probe_classes'])}`).",
-            f"- **Clip-level Audio Top-1 / Top-3**: BASIC = `{basic_a_top1:.4f}` / `{audio_export['probes_and_eval']['basic_audio_eval']['all']['top3']:.4f}` | "
+            f"- **Clip-level Audio Top-1 / Top-3 (All)**: BASIC = `{basic_a_top1:.4f}` / `{audio_export['probes_and_eval']['basic_audio_eval']['all']['top3']:.4f}` | "
             f"PRO = `{pro_a_top1:.4f}` / `{audio_export['probes_and_eval']['pro_audio_eval']['all']['top3']:.4f}`.",
+            f"- **Clip-level Audio Top-1 / Top-3 (Colombia Birds, n={basic_birds.get('n_clips', 0)})**: "
+            f"BASIC = `{basic_birds.get('top1', 0.0):.4f}` / `{basic_birds.get('top3', 0.0):.4f}` | "
+            f"PRO = `{pro_birds.get('top1', 0.0):.4f}` / `{pro_birds.get('top3', 0.0):.4f}`.",
             "",
             "## 3. Offline PMTiles Basemap Budget (`[-77.00, 3.15, -76.35, 3.90]`)",
             "",
