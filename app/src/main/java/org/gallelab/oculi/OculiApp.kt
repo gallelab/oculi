@@ -78,7 +78,7 @@ class OculiApp : Application() {
         eBirdExporter = EBirdCsvExporter(assets)
         darwinCoreExporter = DarwinCoreCsvExporter()
         intentRouter = IntentRouter(
-            checklist = checklistRepository.loadAll(),
+            checklist = checklistRepository.getAll(),
             fichaLoader = { slug -> fichaRepository.loadFicha(slug) },
         )
     }
