@@ -88,6 +88,7 @@ val OculiDayColorScheme: ColorScheme = lightColorScheme(
     surfaceContainer = SurfaceContainer,
     surfaceContainerHigh = SurfaceContainerHigh,
     surfaceContainerHighest = SurfaceContainerHighest,
+    surfaceTint = Color.Transparent,
 )
 
 val OculiNightColorScheme: ColorScheme = darkColorScheme(
@@ -121,6 +122,7 @@ val OculiNightColorScheme: ColorScheme = darkColorScheme(
     surfaceContainer = NightSurfaceHigh,
     surfaceContainerHigh = NightSurfaceHigh,
     surfaceContainerHighest = NightBorder,
+    surfaceTint = Color.Transparent,
 )
 
 @Immutable

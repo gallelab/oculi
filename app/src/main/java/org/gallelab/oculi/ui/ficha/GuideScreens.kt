@@ -32,9 +32,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -61,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import org.gallelab.oculi.OculiApp
 import org.gallelab.oculi.R
 import org.gallelab.oculi.data.ChecklistEntry
+import org.gallelab.oculi.data.SpeciesFicha
 import org.gallelab.oculi.data.FichaStatus
 import org.gallelab.oculi.data.TaxonGroup
 import org.gallelab.oculi.ui.components.CircularIconButton
@@ -82,6 +80,17 @@ fun ChecklistScreen(
     onOpenFicha: (String) -> Unit,
 ) {
     val allEntries = remember { app.checklistRepository.getAll() }
+    ChecklistContent(
+        allEntries = allEntries,
+        onOpenFicha = onOpenFicha,
+    )
+}
+
+@Composable
+fun ChecklistContent(
+    allEntries: List<ChecklistEntry>,
+    onOpenFicha: (String) -> Unit,
+) {
     var query by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<TaxonGroup?>(null) }
 
@@ -110,7 +119,6 @@ fun ChecklistScreen(
     ) {
         Spacer(modifier = Modifier.height(OculiSpacing.GutterXs))
 
-        // Header: Title + species count + persistent Offline Pill
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -131,38 +139,46 @@ fun ChecklistScreen(
             OfflinePill()
         }
 
-        // Pill Search Field (min-h 48dp, surfaceContainerLowest)
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.guide_search_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            singleLine = true,
+        // Pill Search Field (shadow-sm white pill, no border in Day Mode)
+        Surface(
             shape = OculiRadii.Pill,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = if (isNight) OculiTheme.colors.nightBorder else Color.Transparent,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = OculiSpacing.MinTouchTarget),
-        )
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            shadowElevation = if (isNight) 0.dp else 2.dp,
+            border = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.guide_search_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                singleLine = true,
+                shape = OculiRadii.Pill,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = Color.Transparent,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = OculiSpacing.MinTouchTarget),
+            )
+        }
 
-        // Filter Chips (Warm off-white + Guayacán highlight, no green-on-green)
+        // Stitch Filter Chips (Warm off-white + Guayacán highlight, shadow-sm, no borders)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -178,46 +194,45 @@ fun ChecklistScreen(
             )
             for ((group, labelRes) in groups) {
                 val selected = selectedGroup == group
-                FilterChip(
-                    selected = selected,
+                Surface(
                     onClick = { selectedGroup = group },
                     shape = OculiRadii.Pill,
-                    leadingIcon = if (selected) {
-                        {
+                    color = if (selected) {
+                        OculiTheme.colors.guayacanContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLowest
+                    },
+                    contentColor = if (selected) {
+                        OculiTheme.colors.onGuayacanContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    shadowElevation = if (isNight) 0.dp else 2.dp,
+                    border = if (isNight) {
+                        BorderStroke(1.dp, if (selected) OculiTheme.colors.nightRed else OculiTheme.colors.nightBorder)
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.heightIn(min = 36.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = OculiSpacing.GutterMd, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                    ) {
+                        if (selected) {
                             Icon(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
-                    } else {
-                        null
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        selectedContainerColor = OculiTheme.colors.guayacanContainer,
-                        selectedLabelColor = OculiTheme.colors.onGuayacanContainer,
-                        selectedLeadingIconColor = OculiTheme.colors.onGuayacanContainer,
-                    ),
-                    border = if (isNight) {
-                        FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = OculiTheme.colors.nightBorder,
-                            selectedBorderColor = OculiTheme.colors.nightRed,
-                        )
-                    } else {
-                        null
-                    },
-                    label = {
                         Text(
                             text = stringResource(labelRes),
                             style = MaterialTheme.typography.labelMedium,
                         )
-                    },
-                    modifier = Modifier.heightIn(min = OculiSpacing.MinTouchTarget),
-                )
+                    }
+                }
             }
         }
 
@@ -262,12 +277,13 @@ private fun SpeciesGridCard(
             ) {
                 SpeciesArtworkPlaceholder(
                     group = entry.taxonGroup,
-                    iconSize = 40.dp,
+                    slug = entry.slug,
                     modifier = Modifier.fillMaxSize(),
                 )
                 Surface(
                     shape = OculiRadii.Pill,
                     color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.90f),
+                    shadowElevation = if (isNight) 0.dp else 2.dp,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(OculiSpacing.GutterSm),
@@ -303,7 +319,7 @@ private fun SpeciesGridCard(
 }
 
 /**
- * Editorial Species Sheet styled after Stitch 4B ("Ficha de especie — Editorial")
+ * Editorial Species Sheet styled pixel-faithfully after Stitch 4B ("Ficha de especie — Editorial")
  * and 4C ("Ficha de campo pendiente").
  */
 @Composable
@@ -312,9 +328,24 @@ fun FichaScreen(
     slug: String,
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
     val entry = remember(slug) { app.checklistRepository.findBySlug(slug) }
     val ficha = remember(slug) { app.fichaRepository.loadFicha(slug) }
+    FichaContent(
+        slug = slug,
+        entry = entry,
+        ficha = ficha,
+        onBack = onBack,
+    )
+}
+
+@Composable
+fun FichaContent(
+    slug: String,
+    entry: ChecklistEntry?,
+    ficha: SpeciesFicha,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
     var selectedTabIndex by remember(slug) { mutableIntStateOf(0) }
     var questionText by remember(slug) { mutableStateOf("") }
 
@@ -342,15 +373,16 @@ fun FichaScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Editorial Hero Header with local artwork + scrim + floating Read Aloud button
+            // Collapsing Editorial Hero Photo (288dp = h-72)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(272.dp),
+                    .height(288.dp),
             ) {
                 SpeciesArtworkPlaceholder(
                     group = entry?.taxonGroup,
-                    iconSize = 72.dp,
+                    slug = slug,
+                    preferWideHero = true,
                     modifier = Modifier.fillMaxSize(),
                 )
                 Box(
@@ -384,13 +416,13 @@ fun FichaScreen(
                     OfflinePill()
                 }
 
-                // Bottom-left Species Name, Scientific Name & Group/Status Badges over Hero
+                // Bottom-left Name, Italic Scientific Name & Group/Pending Badges Over Hero
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(
                             start = OculiSpacing.GutterMd,
-                            end = 84.dp,
+                            end = 80.dp,
                             bottom = OculiSpacing.GutterLg,
                         ),
                     verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
@@ -425,32 +457,6 @@ fun FichaScreen(
                                     )
                                 }
                             }
-                        } else if (ficha.status == FichaStatus.VERIFIED) {
-                            Surface(
-                                shape = OculiRadii.Pill,
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.90f),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Verified,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            R.string.ficha_verified_banner,
-                                            ficha.reviewedBy.ifBlank { "Oculi" },
-                                        ),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
                         }
                     }
 
@@ -464,12 +470,12 @@ fun FichaScreen(
                             text = if (it.isGenusLevel) "${it.scientificName} sp." else it.scientificName,
                             style = MaterialTheme.typography.bodyMedium,
                             fontStyle = FontStyle.Italic,
-                            color = Color.White.copy(alpha = 0.92f),
+                            color = Color.White,
                         )
                     }
                 }
 
-                // Floating Round "Leer en voz alta" button (Stitch 4B/4C)
+                // Floating Round "Leer en voz alta" Button (56dp = w-14 h-14)
                 Surface(
                     onClick = {
                         if (!ficha.isGated) {
@@ -478,9 +484,9 @@ fun FichaScreen(
                     },
                     enabled = !ficha.isGated,
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (ficha.isGated) 0.45f else 1f),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (ficha.isGated) 0.40f else 1f),
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shadowElevation = if (isNight) 0.dp else 6.dp,
+                    shadowElevation = if (isNight) 0.dp else 8.dp,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(OculiSpacing.GutterMd)
@@ -500,7 +506,7 @@ fun FichaScreen(
                 }
             }
 
-            // Segmented Pill Tabs + Section Content
+            // Editorial Segmented Pill Tabs & Content
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -512,7 +518,7 @@ fun FichaScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                        horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
                     ) {
                         sections.forEachIndexed { idx, section ->
                             val selected = idx == safeIndex
@@ -529,13 +535,13 @@ fun FichaScreen(
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                shadowElevation = if (!selected && !isNight) 1.dp else 0.dp,
+                                shadowElevation = if (!selected && !isNight) 2.dp else 0.dp,
                                 border = if (!selected && isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null,
-                                modifier = Modifier.heightIn(min = 40.dp),
+                                modifier = Modifier.heightIn(min = 36.dp),
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = OculiSpacing.GutterMd, vertical = 8.dp),
                                 ) {
                                     Text(
                                         text = section.heading,
@@ -547,21 +553,23 @@ fun FichaScreen(
                     }
                 }
 
-                // Strict pending gate (Stitch 4C) vs Verified prose card (Stitch 4B)
+                // Friendly Empty State (Stitch 4C) vs Verified Editorial Card (Stitch 4B)
                 if (ficha.isGated) {
                     Surface(
                         shape = OculiRadii.Lg,
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        shadowElevation = if (isNight) 0.dp else 2.dp,
+                        shadowElevation = if (isNight) 0.dp else 1.dp,
                         border = cardBorder,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 280.dp),
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(OculiSpacing.GutterLg),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm, Alignment.CenterVertically),
                         ) {
                             Surface(
                                 shape = CircleShape,
@@ -608,7 +616,7 @@ fun FichaScreen(
                     ) {
                         Column(
                             modifier = Modifier.padding(OculiSpacing.GutterMd),
-                            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                            verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterMd),
                         ) {
                             val body = activeSection?.body.orEmpty()
                             Text(
@@ -637,10 +645,10 @@ fun FichaScreen(
             }
         }
 
-        // Bottom Suggestion Chips + Question Input (Stitch 4B/4C)
+        // Sticky Question Box at Bottom with 3 Suggestion Chips (Stitch 4B/4C)
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = if (isNight) 0.dp else 4.dp,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            shadowElevation = if (isNight) 0.dp else 2.dp,
             border = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -654,14 +662,14 @@ fun FichaScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                    horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
                 ) {
                     val chips = listOf(
-                        Triple(R.string.ficha_chip_where, arrayOf("hábitat", "habitat", "distribución"), "hábitat"),
-                        Triple(R.string.ficha_chip_when, arrayOf("floración", "fructificación", "fenología", "canto"), "floración"),
-                        Triple(R.string.ficha_chip_danger, arrayOf("seguridad", "peligr", "venen", "cuidado"), "seguridad"),
+                        R.string.ficha_chip_where to arrayOf("hábitat", "habitat", "distribución"),
+                        R.string.ficha_chip_when to arrayOf("floración", "fructificación", "fenología", "canto"),
+                        R.string.ficha_chip_danger to arrayOf("seguridad", "peligr", "venen", "cuidado"),
                     )
-                    for ((labelRes, keywords, _) in chips) {
+                    for ((labelRes, keywords) in chips) {
                         val chipText = stringResource(labelRes)
                         Surface(
                             onClick = {
@@ -670,13 +678,13 @@ fun FichaScreen(
                             },
                             shape = OculiRadii.Pill,
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            shadowElevation = if (isNight) 0.dp else 1.dp,
+                            shadowElevation = if (isNight) 0.dp else 2.dp,
                             border = cardBorder,
-                            modifier = Modifier.heightIn(min = 36.dp),
+                            modifier = Modifier.heightIn(min = 32.dp),
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             ) {
                                 Text(
                                     text = chipText,
@@ -688,35 +696,43 @@ fun FichaScreen(
                     }
                 }
 
-                OutlinedTextField(
-                    value = questionText,
-                    onValueChange = { questionText = it },
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.ficha_question_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Filled.HelpOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    singleLine = true,
+                Surface(
                     shape = OculiRadii.Pill,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = if (isNight) OculiTheme.colors.nightBorder else Color.Transparent,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = OculiSpacing.MinTouchTarget),
-                )
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    shadowElevation = if (isNight) 0.dp else 2.dp,
+                    border = cardBorder,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedTextField(
+                        value = questionText,
+                        onValueChange = { questionText = it },
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.ficha_question_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.outline,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.HelpOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        singleLine = true,
+                        shape = OculiRadii.Pill,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = Color.Transparent,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = OculiSpacing.MinTouchTarget),
+                    )
+                }
             }
         }
     }

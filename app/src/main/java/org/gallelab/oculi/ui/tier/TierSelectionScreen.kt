@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -49,13 +49,12 @@ import org.gallelab.oculi.ui.components.BottomSheetDragHandle
 import org.gallelab.oculi.ui.components.CircularIconButton
 import org.gallelab.oculi.ui.components.CloudForestHeroBackdrop
 import org.gallelab.oculi.ui.components.OfflinePill
-import org.gallelab.oculi.ui.theme.OculiMonoStyle
 import org.gallelab.oculi.ui.theme.OculiRadii
 import org.gallelab.oculi.ui.theme.OculiSpacing
 import org.gallelab.oculi.ui.theme.OculiTheme
 
 /**
- * Welcome & Tier Selection screen styled after Stitch 1B ("Bienvenida — Lista para descargar").
+ * Welcome & Tier Selection screen styled pixel-faithfully after Stitch 1B ("Bienvenida — Lista para descargar").
  */
 @Composable
 fun TierSelectionScreen(
@@ -79,25 +78,49 @@ fun TierSelectionScreen(
         }
     }
 
+    TierWelcomeContent(
+        selectedTier = selectedTier,
+        recommendedTier = recommendation?.recommendedTier ?: ModelTier.BASIC,
+        proAvailableInManifest = proAvailableInManifest,
+        showTierPicker = showTierPicker,
+        onToggleTierPicker = { showTierPicker = !showTierPicker },
+        onSelectTier = { selectedTier = it },
+        onConfirm = { onTierConfirmed(selectedTier) },
+        onBack = onBack,
+    )
+}
+
+@Composable
+fun TierWelcomeContent(
+    selectedTier: ModelTier,
+    recommendedTier: ModelTier,
+    proAvailableInManifest: Boolean,
+    showTierPicker: Boolean,
+    onToggleTierPicker: () -> Unit,
+    onSelectTier: (ModelTier) -> Unit,
+    onConfirm: () -> Unit,
+    onBack: (() -> Unit)? = null,
+) {
+    val isNight = OculiTheme.colors.isNightMode
+    val tierDisplay = if (selectedTier == ModelTier.BASIC) "Básico" else "Pro"
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Full-bleed local cloud-forest hero fading into warm off-white background
+            // Full-bleed misty cloud-forest photo fading smoothly into warm off-white background
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(380.dp),
+                    .weight(1f),
             ) {
                 CloudForestHeroBackdrop(modifier = Modifier.fillMaxSize())
 
-                // Top bar: Back (if opened from Settings) or Region badge + Persistent Offline Pill
+                // Top bar: Back (if opened from Settings) or "Valle del Cauca" pill + Persistent Offline Pill
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -115,14 +138,14 @@ fun TierSelectionScreen(
                     } else {
                         Surface(
                             shape = OculiRadii.Pill,
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
-                            shadowElevation = if (OculiTheme.colors.isNightMode) 0.dp else 2.dp,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.90f),
+                            shadowElevation = if (isNight) 0.dp else 2.dp,
                         ) {
                             Text(
                                 text = stringResource(R.string.region_badge_valle),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             )
                         }
                     }
@@ -130,7 +153,7 @@ fun TierSelectionScreen(
                     OfflinePill()
                 }
 
-                // Large App Name "Oculi" & Tagline over fade
+                // Large App Name "Oculi" & Tagline Over Fade
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -150,24 +173,24 @@ fun TierSelectionScreen(
                 }
             }
 
-            // Rounded Bottom Sheet (Stitch 1B)
+            // Clean Rounded Bottom Sheet (Stitch 1B)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = OculiRadii.SheetTop,
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shadowElevation = if (OculiTheme.colors.isNightMode) 0.dp else 8.dp,
-                border = if (OculiTheme.colors.isNightMode) {
-                    BorderStroke(1.dp, OculiTheme.colors.nightBorder)
-                } else {
-                    null
-                },
+                shadowElevation = if (isNight) 0.dp else 10.dp,
+                border = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .verticalScroll(rememberScrollState())
                         .padding(
-                            horizontal = OculiSpacing.GutterLg,
-                            vertical = OculiSpacing.GutterMd,
+                            start = OculiSpacing.GutterLg,
+                            end = OculiSpacing.GutterLg,
+                            top = OculiSpacing.GutterMd,
+                            bottom = OculiSpacing.GutterLg,
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterMd),
@@ -175,27 +198,11 @@ fun TierSelectionScreen(
                     BottomSheetDragHandle()
 
                     Text(
-                        text = stringResource(
-                            R.string.tier_compatible_summary,
-                            selectedTier.displayName,
-                        ),
+                        text = stringResource(R.string.tier_compatible_summary, tierDisplay),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
-
-                    recommendation?.let { rec ->
-                        Text(
-                            text = stringResource(
-                                R.string.tier_device_ram,
-                                rec.totalRamGb,
-                                rec.microBenchmarkMs,
-                            ),
-                            style = OculiMonoStyle,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
 
                     AnimatedVisibility(visible = showTierPicker) {
                         Column(
@@ -206,9 +213,9 @@ fun TierSelectionScreen(
                                 title = stringResource(R.string.tier_basic_title),
                                 description = stringResource(R.string.tier_basic_desc),
                                 selected = selectedTier == ModelTier.BASIC,
-                                recommended = recommendation?.recommendedTier == ModelTier.BASIC,
+                                recommended = recommendedTier == ModelTier.BASIC,
                                 enabled = true,
-                                onSelect = { selectedTier = ModelTier.BASIC },
+                                onSelect = { onSelectTier(ModelTier.BASIC) },
                             )
 
                             TierOptionCard(
@@ -219,21 +226,22 @@ fun TierSelectionScreen(
                                     stringResource(R.string.tier_pro_unavailable)
                                 },
                                 selected = selectedTier == ModelTier.PRO,
-                                recommended = recommendation?.recommendedTier == ModelTier.PRO,
+                                recommended = recommendedTier == ModelTier.PRO,
                                 enabled = proAvailableInManifest,
-                                onSelect = { if (proAvailableInManifest) selectedTier = ModelTier.PRO },
+                                onSelect = { if (proAvailableInManifest) onSelectTier(ModelTier.PRO) },
                             )
                         }
                     }
 
-                    // Primary pill CTA in thumb reach (min-h 56dp)
+                    // One Big Primary CTA in Thumb Reach (min-h 56dp, rounded-full, bg-primary)
                     Button(
-                        onClick = { onTierConfirmed(selectedTier) },
+                        onClick = onConfirm,
                         shape = OculiRadii.Pill,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 56.dp),
@@ -245,7 +253,7 @@ fun TierSelectionScreen(
                         )
                         Spacer(modifier = Modifier.size(OculiSpacing.GutterSm))
                         Text(
-                            text = stringResource(R.string.tier_continue),
+                            text = stringResource(R.string.packs_download_start, "250 MB"),
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
@@ -258,8 +266,8 @@ fun TierSelectionScreen(
                     )
 
                     TextButton(
-                        onClick = { showTierPicker = !showTierPicker },
-                        modifier = Modifier.heightIn(min = OculiSpacing.MinTouchTarget),
+                        onClick = onToggleTierPicker,
+                        modifier = Modifier.heightIn(min = 40.dp),
                     ) {
                         Text(
                             text = stringResource(
@@ -269,8 +277,6 @@ fun TierSelectionScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(OculiSpacing.GutterSm))
                 }
             }
         }
@@ -303,11 +309,7 @@ private fun TierOptionCard(
         shape = OculiRadii.Lg,
         color = containerColor,
         contentColor = contentColor,
-        border = if (selected) {
-            BorderStroke(1.5.dp, OculiTheme.colors.guayacan)
-        } else {
-            null
-        },
+        border = if (selected) BorderStroke(1.5.dp, OculiTheme.colors.guayacan) else null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
