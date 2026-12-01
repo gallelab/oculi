@@ -11,7 +11,7 @@
 
     <!-- Tier Selection -->
     <string name="tier_title">Choose your model profile</string>
-    <string name="tier_subtitle">Oculi works 100% offline after downloading the Core Pack.</string>
+    <string name="tier_subtitle" formatted="false">Oculi works 100% offline after downloading the Core Pack.</string>
     <string name="tier_basic_title">BASIC (Recommended ≤ 300 MB)</string>
     <string name="tier_basic_desc">BioCAP ViT-B/16 INT8 + headless Perch 2.0 + offline map. Ideal for devices with ≥ 4 GB RAM.</string>
     <string name="tier_pro_title">PRO (&lt; 1 GB)</string>
