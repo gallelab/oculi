@@ -181,6 +181,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.onnxruntime.android)
+    implementation(libs.maplibre.android)
     implementation(libs.okhttp)
 
     testImplementation(libs.junit)

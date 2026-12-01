@@ -163,4 +163,25 @@
     <string name="night_mode_timer_sample">00:03 / 00:05</string>
     <string name="night_mode_result_prefix">Rana:</string>
     <string name="night_mode_result_suffix">— escuchando…</string>
+
+    <!-- Slice 2: Offline Map, Sightings, Exports, Q&A + TTS, Enséñale a Oculi -->
+    <string name="map_offline_title">Mapa offline · Valle del Cauca</string>
+    <string name="map_sightings_pinned">%1$d avistamientos guardados</string>
+    <string name="map_open_collection">Abrir colección</string>
+    <string name="map_missing_pmtiles_title">Mapa offline no descargado</string>
+    <string name="map_missing_pmtiles_body">Descarga el Core Pack para ver el mapa vectorial de Cali, Km 18, Farallones, Dagua y San Cipriano sin internet.</string>
+    <string name="map_download_pack_cta">Descargar Core Pack</string>
+    <string name="collection_tab_guide">Guía (%1$d)</string>
+    <string name="collection_tab_sightings">Avistamientos (%1$d)</string>
+    <string name="collection_export_ebird">Exportar eBird CSV</string>
+    <string name="collection_export_dwc">Exportar Darwin Core</string>
+    <string name="collection_empty_sightings">Aún no hay avistamientos guardados. Identifica una especie y toca «Guardar avistamiento».</string>
+    <string name="photo_sighting_saved">Avistamiento guardado en Mi colección</string>
+    <string name="teach_oculi_cta">Enséñale a Oculi</string>
+    <string name="teach_oculi_title">Enséñale a Oculi</string>
+    <string name="teach_oculi_saved">Prototipo personal guardado (%1$s) y exportable</string>
+    <string name="teach_oculi_export_bundle">Exportar bundle</string>
+    <string name="qa_ask_cta">Preguntar</string>
+    <string name="qa_mic_listening">Escuchando pregunta…</string>
+    <string name="tts_install_voice">Instalar voz español</string>
 </resources>

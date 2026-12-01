@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -16,7 +18,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.launch
 import org.gallelab.oculi.OculiApp
+import org.gallelab.oculi.collection.CollectionViewModel
 import org.gallelab.oculi.data.UserSettings
+import org.gallelab.oculi.map.OfflineMapScreen
 import org.gallelab.oculi.ui.components.OculiBottomNavBar
 import org.gallelab.oculi.ui.components.OculiBottomTab
 import org.gallelab.oculi.ui.diagnostics.DiagnosticsScreen
@@ -25,7 +29,6 @@ import org.gallelab.oculi.ui.ficha.ChecklistScreen
 import org.gallelab.oculi.ui.ficha.FichaScreen
 import org.gallelab.oculi.ui.photoid.PhotoIdScreen
 import org.gallelab.oculi.ui.preview.ListeningPreviewScreen
-import org.gallelab.oculi.ui.preview.MapCollectionPreviewScreen
 import org.gallelab.oculi.ui.preview.NightModePreviewScreen
 import org.gallelab.oculi.ui.settings.SettingsScreen
 import org.gallelab.oculi.ui.tier.TierSelectionScreen
@@ -46,6 +49,14 @@ fun OculiRoot(
 ) {
     val scope = rememberCoroutineScope()
     val proAvailable = remember { app.currentManifest()?.proTierAvailable == true }
+    val collectionViewModel = remember(app) {
+        CollectionViewModel(
+            sightingRepository = app.sightingRepository,
+            checklistBySlugProvider = { app.checklistRepository.getAll().associateBy { it.slug } },
+            eBirdExporter = app.eBirdExporter,
+            darwinCoreExporter = app.darwinCoreExporter,
+        )
+    }
 
     if (!settings.onboardingComplete) {
         TierSelectionScreen(
@@ -101,6 +112,7 @@ fun OculiRoot(
                 PhotoIdScreen(
                     app = app,
                     settings = settings,
+                    collectionViewModel = collectionViewModel,
                     onOpenFicha = { slug -> navController.navigate("ficha/$slug") },
                     onToggleNightMode = {
                         scope.launch { app.preferences.setNightModeEnabled(!settings.nightModeEnabled) }
@@ -109,11 +121,10 @@ fun OculiRoot(
                 )
             }
             composable(OculiBottomTab.MAP.route) {
-                MapCollectionPreviewScreen(
-                    previewEnabled = settings.enableFutureSlicePreviews,
-                    onEnablePreview = {
-                        scope.launch { app.preferences.setEnableFutureSlicePreviews(true) }
-                    },
+                OfflineMapScreen(
+                    app = app,
+                    settings = settings,
+                    onOpenPacks = { navController.navigate(OculiRoutes.PACKS) },
                     onOpenCollection = {
                         navController.navigate(OculiBottomTab.COLLECTION.route) {
                             popUpTo(OculiBottomTab.IDENTIFY.route) { saveState = true }
@@ -126,6 +137,7 @@ fun OculiRoot(
             composable(OculiBottomTab.COLLECTION.route) {
                 ChecklistScreen(
                     app = app,
+                    collectionViewModel = collectionViewModel,
                     onOpenFicha = { slug -> navController.navigate("ficha/$slug") },
                 )
             }
