@@ -187,6 +187,7 @@ fun taxonGroupIcon(group: TaxonGroup): ImageVector = when (group) {
     TaxonGroup.BIRDS -> Icons.Filled.FlutterDash
     TaxonGroup.FROGS -> Icons.Filled.PestControl
     TaxonGroup.INSECTS -> Icons.Filled.BugReport
+    TaxonGroup.UNKNOWN -> Icons.Filled.Eco
 }
 
 @Composable
@@ -195,6 +196,7 @@ fun taxonGroupSingularLabel(group: TaxonGroup): String = when (group) {
     TaxonGroup.BIRDS -> stringResource(R.string.taxon_singular_bird)
     TaxonGroup.FROGS -> stringResource(R.string.taxon_singular_frog)
     TaxonGroup.INSECTS -> stringResource(R.string.taxon_singular_insect)
+    TaxonGroup.UNKNOWN -> stringResource(R.string.guide_group_all)
 }
 
 @Composable
@@ -320,7 +322,7 @@ fun SpeciesArtworkPlaceholder(
         listOf(NightSurfaceHigh, NightBg)
     } else {
         when (resolvedGroup) {
-            TaxonGroup.TREES -> listOf(PrimaryForest, PrimaryContainerForest, SecondaryLeaf)
+            TaxonGroup.TREES, TaxonGroup.UNKNOWN -> listOf(PrimaryForest, PrimaryContainerForest, SecondaryLeaf)
             TaxonGroup.BIRDS -> listOf(Color(0xFF1F4238), Color(0xFF396B59), Color(0xFF5D8A6E))
             TaxonGroup.FROGS -> listOf(Color(0xFF284326), Color(0xFF476E3A), Color(0xFF7B8E42))
             TaxonGroup.INSECTS -> listOf(Color(0xFF3D3418), Color(0xFF6B5A24), Color(0xFFA6862C))
