@@ -2,7 +2,7 @@ name: Build & Verify Android APK
 
 on:
   push:
-    branches: [main, "slice-*"]
+    branches: [main, "slice-**"]
   pull_request:
   workflow_dispatch:
 
