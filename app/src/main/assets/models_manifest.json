@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 2,
+  "generatedAtUtc": "2026-12-01T14:52:45Z",
+  "hfRepo": "Juangalle/oculi-models",
+  "proTierAvailable": true,
+  "basicPackTotalBytes": 210552594,
+  "proPackTotalBytes": 1034979598,
+  "files": [
+    {
+      "id": "vision_backbone_basic",
+      "pack": "core",
+      "tier": "basic",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "basic/vision_basic_fp16.onnx",
+      "sizeBytes": 172728777,
+      "sha256": "04c0db7bf0366b1f734ba786eecdca741345c6415ed3925a19e71959d968bec4",
+      "license": "MIT"
+    },
+    {
+      "id": "vision_text_embeddings_basic",
+      "pack": "core",
+      "tier": "basic",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "basic/text_embeddings_basic_fp16.bin",
+      "sizeBytes": 1091596,
+      "sha256": "d3cfe86476c879f1b64a027abe82cc4992bfb4b10891b0ebc62d5e287b979ee9",
+      "license": "MIT"
+    },
+    {
+      "id": "vision_text_labels_basic",
+      "pack": "core",
+      "tier": "basic",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "basic/text_labels_basic.json",
+      "sizeBytes": 145988,
+      "sha256": "777cae3ad33821e77425785d0a238b4bd02f14c736f4157a12e6a037c171c3cc",
+      "license": "MIT"
+    },
+    {
+      "id": "vision_head_basic",
+      "pack": "core",
+      "tier": "basic",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "basic/vision_head_basic.bin",
+      "sizeBytes": 22636,
+      "sha256": "617bab7bfeab96083c15143078360793c1cb1c190280660e58fb27bdbaf4511a",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "vision_head_meta_basic",
+      "pack": "core",
+      "tier": "basic",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "basic/vision_head_basic.json",
+      "sizeBytes": 1903,
+      "sha256": "6a4e1617dcee5769b3fe15c47001def53ad0e4ac956c9a1b216dbc5a4ca91379",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "audio_backbone_basic",
+      "pack": "core",
+      "tier": "basic",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "basic/perch_v2_headless_fp16.onnx",
+      "sizeBytes": 25091116,
+      "sha256": "032970f505b74556e2ac625a8169d2132c274ff4f08b96cf2071e6e1e31eafce",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "audio_local_probes",
+      "pack": "core",
+      "tier": "shared",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "shared/audio_probes.bin",
+      "sizeBytes": 6166,
+      "sha256": "554c33a784eeacc081b4d2a8830a3778883f8617cccfb9b7a89e1e8323803791",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "audio_local_probes_meta",
+      "pack": "core",
+      "tier": "shared",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "shared/audio_probes.json",
+      "sizeBytes": 156,
+      "sha256": "4bd75cd903381c90b05489a2ac9fdf68d93c64f0a6e5dfb1880885d1f6004c3a",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "offline_map_pmtiles",
+      "pack": "core",
+      "tier": "shared",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "shared/cali_valle.pmtiles",
+      "sizeBytes": 11222585,
+      "sha256": "015095db8755b693ed7a8c927e42862d967ebcf2c85675524a90b6b5633af1ec",
+      "license": "ODbL-1.0 AND BSD-3-Clause"
+    },
+    {
+      "id": "offline_map_styles_glyphs_sprites",
+      "pack": "core",
+      "tier": "shared",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "shared/map_style_assets.tar.gz",
+      "sizeBytes": 241671,
+      "sha256": "763b1149dc5f5664ad6417cca18a5cfcf67ceac84fe69d3f12c013a35aaeb862",
+      "license": "OFL-1.1 AND BSD-3-Clause"
+    },
+    {
+      "id": "vision_backbone_pro",
+      "pack": "core",
+      "tier": "pro",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "pro/vision_pro_fp16.onnx",
+      "sizeBytes": 608338907,
+      "sha256": "ba86f081269081b30cb0e3c3af8f829065ba0393f38f84f4a7dddc2095c0d100",
+      "license": "MIT"
+    },
+    {
+      "id": "vision_text_embeddings_pro",
+      "pack": "core",
+      "tier": "pro",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "pro/text_embeddings_pro_fp16.bin",
+      "sizeBytes": 1637388,
+      "sha256": "62b6e167fc925f49a1d750d5518e1aa78a37cf49d54d5f3058295f5d86378a03",
+      "license": "MIT"
+    },
+    {
+      "id": "vision_text_labels_pro",
+      "pack": "core",
+      "tier": "pro",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "pro/text_labels_pro.json",
+      "sizeBytes": 145989,
+      "sha256": "c00cd4fd069dc611248d13746459725e5c074d669bcde1bec00614a040dd4f74",
+      "license": "MIT"
+    },
+    {
+      "id": "vision_head_pro",
+      "pack": "core",
+      "tier": "pro",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "pro/vision_head_pro.bin",
+      "sizeBytes": 33900,
+      "sha256": "4ae98ef8295e19a7b10caaa913476fb34791387cc092c4f9e8f60f25c69c1c53",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "vision_head_meta_pro",
+      "pack": "core",
+      "tier": "pro",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "pro/vision_head_pro.json",
+      "sizeBytes": 1903,
+      "sha256": "76865e9697a1755050c2826a7677fa509904a81f3d9f671dce69be4730747ac5",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "audio_backbone_pro",
+      "pack": "core",
+      "tier": "pro",
+      "hfRepo": "Juangalle/oculi-models",
+      "revision": "02bec43b48d9a696e241c3ebc7616065349c4130",
+      "path": "pro/perch_v2_no_dft.onnx",
+      "sizeBytes": 413350933,
+      "sha256": "4dcf71c18a147198545944bb5149697e89e3ad2e16637fa8f0edf6d13035a017",
+      "license": "Apache-2.0"
+    }
+  ]
+}
