@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import org.gallelab.oculi.OculiApp
 import org.gallelab.oculi.R
 import org.gallelab.oculi.data.ChecklistEntry
-import org.gallelab.oculi.data.FichaDocument
+import org.gallelab.oculi.data.SpeciesFicha
 import org.gallelab.oculi.data.FichaStatus
 import org.gallelab.oculi.data.TaxonGroup
 import org.gallelab.oculi.ui.components.CircularIconButton
@@ -342,7 +342,7 @@ fun FichaScreen(
 fun FichaContent(
     slug: String,
     entry: ChecklistEntry?,
-    ficha: FichaDocument,
+    ficha: SpeciesFicha,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current

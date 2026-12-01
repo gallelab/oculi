@@ -1,0 +1,56 @@
+name: Stitch Visual Comparison (Playwright vs Roborazzi)
+
+on:
+  push:
+    branches: ["ui/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: visual-diff-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual-diff:
+    name: Render Stitch HTML & Compose Snapshots (412x915)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (pinned)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Record Jetpack Compose Roborazzi snapshots (412x915 @2x)
+        run: >
+          gradle --no-daemon --stacktrace :app:recordRoborazziDebug
+          --tests "org.gallelab.oculi.ui.StitchVisualSnapshotTest"
+
+      - name: Set up Python & Playwright Chromium
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright & Pillow
+        run: |
+          pip install --quiet playwright pillow
+          playwright install chromium
+
+      - name: Render Stitch HTML & build side-by-side comparison PNGs
+        run: python3 scripts/render_visual_diff.py
+
+      - name: Upload side-by-side visual comparisons artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stitch-visual-comparisons
+          path: build/visual-diff/*.png
+          retention-days: 14
