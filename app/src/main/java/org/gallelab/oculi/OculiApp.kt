@@ -7,8 +7,13 @@ import org.gallelab.oculi.data.FichaRepository
 import org.gallelab.oculi.data.ManifestLoadResult
 import org.gallelab.oculi.data.ManifestRepository
 import org.gallelab.oculi.data.ModelsManifest
+import org.gallelab.oculi.data.collection.OculiDatabase
+import org.gallelab.oculi.data.collection.RoomSightingRepository
+import org.gallelab.oculi.data.collection.SightingRepository
 import org.gallelab.oculi.download.CorePackManager
 import org.gallelab.oculi.download.ModelTier
+import org.gallelab.oculi.export.DarwinCoreCsvExporter
+import org.gallelab.oculi.export.EBirdCsvExporter
 import org.gallelab.oculi.ml.BinaryModelLoaders
 import org.gallelab.oculi.ml.DiagnosticsRunner
 import org.gallelab.oculi.ml.GoldenSelfTestRunner
@@ -16,6 +21,7 @@ import org.gallelab.oculi.ml.ModelManager
 import org.gallelab.oculi.ml.OrtVisionEncoder
 import org.gallelab.oculi.ml.TextEmbeddingsData
 import org.gallelab.oculi.ml.VisionHeadData
+import org.gallelab.oculi.qa.IntentRouter
 
 data class ResolvedVisionArtifacts(
     val backbonePath: String?,
@@ -45,6 +51,16 @@ class OculiApp : Application() {
         private set
     lateinit var diagnosticsRunner: DiagnosticsRunner
         private set
+    lateinit var database: OculiDatabase
+        private set
+    lateinit var sightingRepository: SightingRepository
+        private set
+    lateinit var eBirdExporter: EBirdCsvExporter
+        private set
+    lateinit var darwinCoreExporter: DarwinCoreCsvExporter
+        private set
+    lateinit var intentRouter: IntentRouter
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -57,6 +73,14 @@ class OculiApp : Application() {
         visionEncoder = OrtVisionEncoder(modelManager)
         goldenSelfTestRunner = GoldenSelfTestRunner(assets, visionEncoder)
         diagnosticsRunner = DiagnosticsRunner(this, modelManager, goldenSelfTestRunner)
+        database = OculiDatabase.getInstance(this)
+        sightingRepository = RoomSightingRepository(database.sightingDao())
+        eBirdExporter = EBirdCsvExporter(assets)
+        darwinCoreExporter = DarwinCoreCsvExporter()
+        intentRouter = IntentRouter(
+            checklist = checklistRepository.getAll(),
+            fichaLoader = { slug -> fichaRepository.loadFicha(slug) },
+        )
     }
 
     fun currentManifest(): ModelsManifest? =
