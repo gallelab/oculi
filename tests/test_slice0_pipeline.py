@@ -136,3 +136,89 @@ def test_perch_audio_dsp_math() -> None:
     ws = preprocess_for_perch(silent, orig_sr=16000)
     assert ws.shape == (1, PERCH_WINDOW_SAMPLES)
     assert np.all(ws == 0.0)
+
+
+def test_perch_protopnet_head_math_and_ocph_v2_roundtrip(tmp_path: Path) -> None:
+    np = pytest.importorskip("numpy")
+    from perch_protopnet_head import (
+        PROTOPNET_HEAD_VERSION,
+        compute_protopnet_logits,
+        read_protopnet_subset_head_bin,
+        write_protopnet_subset_head_bin,
+    )
+
+    rng = np.random.default_rng(42)
+    batch, t_dim, f_dim, dim = 2, 16, 4, 64
+    num_full, num_proto = 12, 4
+    eps = 1e-5
+
+    sp = rng.standard_normal((batch, t_dim, f_dim, dim)).astype(np.float32)
+    raw_p = rng.standard_normal((num_full, num_proto, dim)).astype(np.float32)
+    prototypes = raw_p / (np.linalg.norm(raw_p, axis=-1, keepdims=True) + 1e-12)
+    proto_weights = rng.uniform(0.0, 5.0, size=(num_full, num_proto)).astype(np.float32)
+    bias = rng.uniform(-6.0, 1.0, size=(num_full,)).astype(np.float32)
+
+    # Explicit reference matching Perch 2.0 ONNX graph:
+    # Div(sp, sqrt(sum(sp^2)) + eps) -> MatMul(D, C*K) -> Reshape -> ReduceMax(1,2) -> Mul -> ReduceSum(-1) -> + bias
+    sp_norm = sp / (np.sqrt(np.sum(sp * sp, axis=-1, keepdims=True)) + np.float32(eps))
+    p_flat = np.transpose(prototypes, (2, 0, 1)).reshape((dim, num_full * num_proto))
+    sim = (sp_norm @ p_flat).reshape((batch, t_dim, f_dim, num_full, num_proto))
+    ref_full_logits = np.sum(np.max(sim, axis=(1, 2)) * proto_weights[None, :, :], axis=-1) + bias[None, :]
+
+    # Full FP32 parity check
+    got_full = compute_protopnet_logits(sp, prototypes, proto_weights, bias, l2_norm_eps=eps)
+    assert float(np.max(np.abs(ref_full_logits - got_full))) < 1e-5
+
+    # Subset OCPH v2 FP16 binary round-trip check
+    sub_idx = np.array([1, 3, 4, 8, 11], dtype=np.int16)
+    flags = np.array([0, 1, 0, 0, 1], dtype=np.uint8)
+    head_bin = tmp_path / "perch_colombia_head.bin"
+    write_protopnet_subset_head_bin(
+        out_bin=head_bin,
+        prototypes=prototypes[sub_idx].astype(np.float16),
+        proto_weights=proto_weights[sub_idx],
+        bias=bias[sub_idx],
+        original_perch_indices=sub_idx,
+        is_non_animal_event=flags,
+        l2_norm_eps=eps,
+    )
+
+    loaded = read_protopnet_subset_head_bin(head_bin)
+    assert loaded["schema_version"] == PROTOPNET_HEAD_VERSION
+    assert loaded["num_subset_classes"] == len(sub_idx)
+    assert loaded["num_prototypes_per_class"] == num_proto
+    assert loaded["dim"] == dim
+    assert abs(loaded["l2_norm_eps"] - eps) < 1e-10
+    assert np.array_equal(loaded["original_perch_indices"], sub_idx)
+    assert np.array_equal(loaded["is_non_animal_event"], flags)
+    assert loaded["prototypes"].dtype == np.float16
+
+    got_sub = compute_protopnet_logits(
+        sp,
+        loaded["prototypes"],
+        loaded["proto_weights"],
+        loaded["bias"],
+        l2_norm_eps=loaded["l2_norm_eps"],
+    )
+    assert float(np.max(np.abs(ref_full_logits[:, sub_idx] - got_sub))) < 1e-3
+
+    # 3D single-window input matches 4D batch[0]
+    got_single = compute_protopnet_logits(
+        sp[0],
+        loaded["prototypes"],
+        loaded["proto_weights"],
+        loaded["bias"],
+        l2_norm_eps=loaded["l2_norm_eps"],
+    )
+    assert np.allclose(got_single, got_sub[0], atol=1e-6)
+
+    # Corrupted / truncated files must raise ValueError
+    bad_bin = tmp_path / "bad.bin"
+    bad_bin.write_bytes(b"NOPE" + head_bin.read_bytes()[4:])
+    with pytest.raises(ValueError, match="Invalid OCPH magic"):
+        read_protopnet_subset_head_bin(bad_bin)
+    trunc_bin = tmp_path / "trunc.bin"
+    trunc_bin.write_bytes(head_bin.read_bytes()[:-5])
+    with pytest.raises(ValueError, match="byte size mismatch"):
+        read_protopnet_subset_head_bin(trunc_bin)
+
