@@ -129,14 +129,24 @@ class OculiE2ETest {
             }
             captureScreenshot("01b_core_pack_downloading.png")
             // Wait up to 6 minutes for real Hugging Face Core Pack download (252 MB)
-            // Use UIAutomator here so we don't contend with Compose SnapshotStateObserver while WorkManager updates progress.
-            val readyPattern = java.util.regex.Pattern.compile(
-                ".*${java.util.regex.Pattern.quote(sPackReady)}.*",
-                java.util.regex.Pattern.CASE_INSENSITIVE,
-            )
-            val packReady = device.wait(Until.hasObject(By.text(readyPattern)), 360_000L)
-            assertTrue("Core Pack did not reach '$sPackReady' within 6 minutes", packReady)
+            // Poll WorkManager directly so we don't contend with Compose SnapshotStateObserver during progress updates.
+            val wm = androidx.work.WorkManager.getInstance(composeRule.activity)
+            val deadline = System.currentTimeMillis() + 360_000L
+            var downloadSucceeded = false
+            while (System.currentTimeMillis() < deadline) {
+                val infos = wm.getWorkInfosByTag("org.gallelab.oculi.download.CorePackDownloadWorker").get()
+                if (infos.any { it.state == androidx.work.WorkInfo.State.SUCCEEDED }) {
+                    downloadSucceeded = true
+                    break
+                }
+                if (infos.any { it.state == androidx.work.WorkInfo.State.FAILED || it.state == androidx.work.WorkInfo.State.CANCELLED }) {
+                    break
+                }
+                Thread.sleep(2000L)
+            }
+            assertTrue("CorePackDownloadWorker did not succeed within 6 minutes", downloadSucceeded)
             composeRule.waitForIdle()
+            composeRule.onNodeWithText(sPackReady, substring = true, ignoreCase = true).assertIsDisplayed()
             captureScreenshot("01c_core_pack_ready.png")
             composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
             composeRule.waitForIdle()
