@@ -219,12 +219,12 @@ class OculiE2ETest {
         // =====================================================================
         // (e) Ficha Q&A: "¿En qué mes florece?" returns factual response from ficha
         // =====================================================================
+        val sAsk = ctx.getString(R.string.qa_ask_cta)
         val qaInput = composeRule.onNode(hasSetTextAction())
         qaInput.performTextInput("¿En qué mes florece?")
-        composeRule.onNode(
-            hasContentDescription("Enviar", substring = true, ignoreCase = true) or
-                hasContentDescription("Send", substring = true, ignoreCase = true),
-        ).performClick()
+        runCatching { androidx.test.espresso.Espresso.closeSoftKeyboard() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(sAsk, ignoreCase = true).performClick()
         composeRule.waitUntil(timeoutMillis = 10_000L) {
             composeRule.onAllNodesWithText("periodos secos", substring = true, ignoreCase = true)
                 .fetchSemanticsNodes().isNotEmpty() ||
@@ -233,7 +233,9 @@ class OculiE2ETest {
         }
         captureScreenshot("06_ficha_qa.png")
 
-        // Verify Collection tab shows saved sighting
+        // Navigate back from FichaScreen to tab bar, then open Collection
+        composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(sNavCollection, substring = false).performClick()
         composeRule.waitForIdle()
         val sightingsTab = composeRule.onAllNodes(
