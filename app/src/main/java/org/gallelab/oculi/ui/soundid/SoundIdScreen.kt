@@ -190,9 +190,11 @@ fun SoundIdScreen(
                     },
                 )
                 Text(
-                    text = if (isNight) "Modo noche · Audio" else "Escuchando — Aves",
-                    style = MaterialTheme.typography.headlineSmall,
+                    text = if (isNight) "Audio noche" else "Audio · Aves",
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
             Row(
@@ -282,6 +284,7 @@ fun SoundIdScreen(
                         },
                         enabled = !state.isAnalyzingFile,
                         shape = OculiRadii.Pill,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (state.isListening) {
                                 MaterialTheme.colorScheme.error
@@ -291,7 +294,7 @@ fun SoundIdScreen(
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(0.9f)
                             .heightIn(min = 52.dp),
                     ) {
                         Icon(
@@ -299,10 +302,13 @@ fun SoundIdScreen(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.size(6.dp))
+                        Spacer(modifier = Modifier.size(4.dp))
                         Text(
                             text = if (state.isListening) "Detener" else "Escuchar",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                     }
 
@@ -314,9 +320,10 @@ fun SoundIdScreen(
                         },
                         enabled = !state.isAnalyzingFile,
                         shape = OculiRadii.Pill,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 12.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(1.1f)
                             .heightIn(min = 52.dp),
                     ) {
                         Icon(
@@ -324,10 +331,13 @@ fun SoundIdScreen(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.size(6.dp))
+                        Spacer(modifier = Modifier.size(4.dp))
                         Text(
                             text = "Importar audio",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                     }
                 }
