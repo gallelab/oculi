@@ -192,7 +192,7 @@ class OculiE2ETest {
         // (d) Save sighting & verify it appears in Collection and as Map pin
         // =====================================================================
         val directSaveText = composeRule.onAllNodesWithText(sSaveSighting, substring = true)
-        val directSaveDesc = composeRule.onAllNodesWithContentDescription(sSaveSighting, ignoreCase = true)
+        val directSaveDesc = composeRule.onAllNodes(hasContentDescription(sSaveSighting, ignoreCase = true))
         if (directSaveText.fetchSemanticsNodes().isNotEmpty()) {
             directSaveText.onFirst().performClick()
             composeRule.waitForIdle()
