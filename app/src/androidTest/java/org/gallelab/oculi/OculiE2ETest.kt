@@ -94,14 +94,17 @@ class OculiE2ETest {
         // =====================================================================
         // (a) Onboarding + Real Core Pack Download from Hugging Face to 100%
         // =====================================================================
+        val onboardingCtaMatcher = hasText("Descargar guía", substring = true) or
+            hasText("Download guide", substring = true) or
+            hasText(sContinue, substring = true)
         composeRule.waitUntil(timeoutMillis = 20_000L) {
-            composeRule.onAllNodesWithText(sContinue, substring = true).fetchSemanticsNodes().isNotEmpty() ||
+            composeRule.onAllNodes(onboardingCtaMatcher).fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText(sNavMap, substring = false).fetchSemanticsNodes().isNotEmpty()
         }
-        val continueBtn = composeRule.onAllNodesWithText(sContinue, substring = true)
-        if (continueBtn.fetchSemanticsNodes().isNotEmpty()) {
+        val onboardingBtn = composeRule.onAllNodes(onboardingCtaMatcher)
+        if (onboardingBtn.fetchSemanticsNodes().isNotEmpty()) {
             captureScreenshot("01_onboarding_tier.png")
-            continueBtn.onFirst().performClick()
+            onboardingBtn.onFirst().performClick()
             composeRule.waitUntil(timeoutMillis = 15_000L) {
                 composeRule.onAllNodesWithText(sNavMap, substring = false).fetchSemanticsNodes().isNotEmpty()
             }
