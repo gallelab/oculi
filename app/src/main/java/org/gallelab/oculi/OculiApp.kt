@@ -14,12 +14,15 @@ import org.gallelab.oculi.download.CorePackManager
 import org.gallelab.oculi.download.ModelTier
 import org.gallelab.oculi.export.DarwinCoreCsvExporter
 import org.gallelab.oculi.export.EBirdCsvExporter
+import org.gallelab.oculi.ml.AudioProbesData
 import org.gallelab.oculi.ml.BinaryModelLoaders
 import org.gallelab.oculi.ml.DiagnosticsRunner
 import org.gallelab.oculi.ml.GoldenSelfTestRunner
 import org.gallelab.oculi.ml.ModelManager
 import org.gallelab.oculi.ml.OrtVisionEncoder
+import org.gallelab.oculi.ml.PerchMapMeta
 import org.gallelab.oculi.ml.PersonalPrototypeStore
+import org.gallelab.oculi.ml.ProtopnetHeadData
 import org.gallelab.oculi.ml.TextEmbeddingsData
 import org.gallelab.oculi.ml.VisionHeadData
 import org.gallelab.oculi.qa.IntentRouter
@@ -31,6 +34,20 @@ data class ResolvedVisionArtifacts(
 ) {
     val isReady: Boolean
         get() = backbonePath != null && (head != null || textEmbeddings != null)
+}
+
+data class ResolvedAudioArtifacts(
+    val tier: ModelTier,
+    val backbonePath: String?,
+    val protopnetHead: ProtopnetHeadData?,
+    val audioProbes: AudioProbesData?,
+    val perchMapMeta: PerchMapMeta?,
+) {
+    val isReady: Boolean
+        get() = backbonePath != null && perchMapMeta != null && when (tier) {
+            ModelTier.BASIC -> protopnetHead != null
+            ModelTier.PRO -> true
+        }
 }
 
 class OculiApp : Application() {
@@ -74,7 +91,7 @@ class OculiApp : Application() {
         corePackManager = CorePackManager(this)
         modelManager = ModelManager(ownDispatcher = true)
         visionEncoder = OrtVisionEncoder(modelManager)
-        goldenSelfTestRunner = GoldenSelfTestRunner(assets, visionEncoder)
+        goldenSelfTestRunner = GoldenSelfTestRunner(assets, visionEncoder, modelManager)
         diagnosticsRunner = DiagnosticsRunner(this, modelManager, goldenSelfTestRunner)
         database = OculiDatabase.getInstance(this)
         sightingRepository = RoomSightingRepository(database.sightingDao())
@@ -119,6 +136,40 @@ class OculiApp : Application() {
             backbonePath = backboneFile?.absolutePath,
             head = head,
             textEmbeddings = text,
+        )
+    }
+
+    /**
+     * Resolves Perch audio backbone, Colombia ProtoPNet head (BASIC), local probes, and Perch map metadata.
+     */
+    fun resolveAudioArtifacts(tier: ModelTier): ResolvedAudioArtifacts {
+        val manifest = currentManifest()
+        val suffix = tier.id // "basic" or "pro"
+        val backboneFile = manifest?.let { corePackManager.resolveById(it, "audio_backbone_$suffix") }
+        val headBin = manifest?.let { corePackManager.resolveById(it, "audio_colombia_head_basic") }
+        val probesBin = manifest?.let { corePackManager.resolveById(it, "audio_local_probes") }
+        val probesMeta = manifest?.let { corePackManager.resolveById(it, "audio_local_probes_meta") }
+
+        val protopnetHead = headBin?.let { file ->
+            runCatching { BinaryModelLoaders.loadProtopnetHead(file) }.getOrNull()
+        }
+        val audioProbes = if (probesBin != null && probesMeta != null) {
+            runCatching { BinaryModelLoaders.loadAudioProbes(probesBin, probesMeta) }.getOrNull()
+        } else {
+            null
+        }
+        val perchMapMeta = runCatching {
+            assets.open("perch_map_meta.json").bufferedReader().use {
+                BinaryModelLoaders.parsePerchMapMeta(it.readText())
+            }
+        }.getOrNull()
+
+        return ResolvedAudioArtifacts(
+            tier = tier,
+            backbonePath = backboneFile?.absolutePath,
+            protopnetHead = protopnetHead,
+            audioProbes = audioProbes,
+            perchMapMeta = perchMapMeta,
         )
     }
 

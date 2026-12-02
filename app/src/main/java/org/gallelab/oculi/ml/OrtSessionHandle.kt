@@ -31,6 +31,13 @@ interface OrtSessionHandle : Closeable {
         data: FloatArray,
         shape: LongArray,
     ): Map<String, FloatArray>
+
+    fun runFloatTensorMulti(
+        inputName: String,
+        data: FloatArray,
+        shape: LongArray,
+        outputNames: List<String>,
+    ): Map<String, FloatArray> = runFloatTensor(inputName, data, shape)
 }
 
 interface SessionFactory {
@@ -53,11 +60,28 @@ class AndroidOrtSessionHandle(
         inputName: String,
         data: FloatArray,
         shape: LongArray,
+    ): Map<String, FloatArray> = runFloatTensorMulti(
+        inputName = inputName,
+        data = data,
+        shape = shape,
+        outputNames = emptyList(),
+    )
+
+    override fun runFloatTensorMulti(
+        inputName: String,
+        data: FloatArray,
+        shape: LongArray,
+        outputNames: List<String>,
     ): Map<String, FloatArray> {
         check(!isClosed) { "OrtSessionHandle already closed for ${config.modelId}" }
         val tensor = OnnxTensor.createTensor(env, FloatBuffer.wrap(data), shape)
         tensor.use { inputTensor ->
-            val result = session.run(mapOf(inputName to inputTensor))
+            val requested = outputNames.filter { it in this.outputNames }.toSet()
+            val result = if (requested.isNotEmpty()) {
+                session.run(mapOf(inputName to inputTensor), requested)
+            } else {
+                session.run(mapOf(inputName to inputTensor))
+            }
             result.use { outputs ->
                 val outMap = LinkedHashMap<String, FloatArray>(outputs.size())
                 for (entry in outputs) {

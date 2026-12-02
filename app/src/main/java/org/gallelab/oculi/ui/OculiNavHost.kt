@@ -28,9 +28,8 @@ import org.gallelab.oculi.ui.download.CorePackScreen
 import org.gallelab.oculi.ui.ficha.ChecklistScreen
 import org.gallelab.oculi.ui.ficha.FichaScreen
 import org.gallelab.oculi.ui.photoid.PhotoIdScreen
-import org.gallelab.oculi.ui.preview.ListeningPreviewScreen
-import org.gallelab.oculi.ui.preview.NightModePreviewScreen
 import org.gallelab.oculi.ui.settings.SettingsScreen
+import org.gallelab.oculi.ui.soundid.SoundIdScreen
 import org.gallelab.oculi.ui.tier.TierSelectionScreen
 
 private object OculiRoutes {
@@ -201,10 +200,33 @@ fun OculiRoot(
                 )
             }
             composable(OculiRoutes.PREVIEW_LISTENING) {
-                ListeningPreviewScreen(onBack = { navController.popBackStack() })
+                SoundIdScreen(
+                    app = app,
+                    settings = settings,
+                    collectionViewModel = collectionViewModel,
+                    onOpenFicha = { slug -> navController.navigate("ficha/$slug") },
+                    onToggleNightMode = {
+                        scope.launch { app.preferences.setNightModeEnabled(!settings.nightModeEnabled) }
+                    },
+                    onBack = { navController.popBackStack() },
+                )
             }
             composable(OculiRoutes.PREVIEW_NIGHT_AUDIO) {
-                NightModePreviewScreen(onExit = { navController.popBackStack() })
+                LaunchedEffect(Unit) {
+                    if (!settings.nightModeEnabled) {
+                        app.preferences.setNightModeEnabled(true)
+                    }
+                }
+                SoundIdScreen(
+                    app = app,
+                    settings = settings,
+                    collectionViewModel = collectionViewModel,
+                    onOpenFicha = { slug -> navController.navigate("ficha/$slug") },
+                    onToggleNightMode = {
+                        scope.launch { app.preferences.setNightModeEnabled(!settings.nightModeEnabled) }
+                    },
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
     }

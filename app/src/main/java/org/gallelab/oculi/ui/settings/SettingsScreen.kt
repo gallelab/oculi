@@ -191,6 +191,23 @@ fun SettingsScreen(
             }
         }
 
+        Column(verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm)) {
+            SettingsNavRow(
+                icon = Icons.Filled.GraphicEq,
+                title = "Identificador de audio (Perch)",
+                subtitle = "Escuchar aves, ranas e insectos offline",
+                onClick = onOpenListeningPreview,
+                border = cardBorder,
+            )
+            SettingsNavRow(
+                icon = Icons.Filled.NightsStay,
+                title = "Modo noche · Audio",
+                subtitle = "Pantalla OLED roja + micrófono continuo",
+                onClick = onOpenNightAudioPreview,
+                border = cardBorder,
+            )
+        }
+
         if (settings.enableFutureSlicePreviews) {
             Column(verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm)) {
                 SettingsNavRow(
@@ -198,20 +215,6 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_preview_map),
                     subtitle = stringResource(R.string.preview_badge),
                     onClick = onOpenMapPreview,
-                    border = cardBorder,
-                )
-                SettingsNavRow(
-                    icon = Icons.Filled.GraphicEq,
-                    title = stringResource(R.string.settings_preview_listening),
-                    subtitle = stringResource(R.string.preview_badge),
-                    onClick = onOpenListeningPreview,
-                    border = cardBorder,
-                )
-                SettingsNavRow(
-                    icon = Icons.Filled.NightsStay,
-                    title = stringResource(R.string.settings_preview_night_audio),
-                    subtitle = stringResource(R.string.preview_badge),
-                    onClick = onOpenNightAudioPreview,
                     border = cardBorder,
                 )
             }

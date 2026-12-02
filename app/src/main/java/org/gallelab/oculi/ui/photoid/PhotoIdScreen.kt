@@ -314,11 +314,7 @@ fun PhotoIdScreen(
         },
         onIdentify = { runInference() },
         onOpenSound = {
-            if (settings.enableFutureSlicePreviews) {
-                onOpenListeningPreview()
-            } else {
-                Toast.makeText(context, soundHint, Toast.LENGTH_SHORT).show()
-            }
+            onOpenListeningPreview()
         },
     )
 }
@@ -359,6 +355,13 @@ fun CameraGuideContent(
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
         )
+        if (isNight) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x993D0000)),
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
