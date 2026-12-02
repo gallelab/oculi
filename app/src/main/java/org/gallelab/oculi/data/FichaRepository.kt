@@ -84,7 +84,7 @@ object FichaParser {
         }
 
         val status = when (rawStatus) {
-            "verificada", "verified" -> FichaStatus.VERIFIED
+            "verificada", "verified", "revision", "revisada" -> FichaStatus.VERIFIED
             else -> FichaStatus.DRAFT
         }
 

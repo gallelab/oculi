@@ -219,6 +219,13 @@ class OculiE2ETest {
         // =====================================================================
         // (e) Ficha Q&A: "¿En qué mes florece?" returns factual response from ficha
         // =====================================================================
+        assertTrue(
+            "Ficha for Handroanthus chrysanthus should not be marked pending",
+            composeRule.onAllNodesWithText("Field sheet pending", substring = true, ignoreCase = true)
+                .fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithText("Ficha pendiente", substring = true, ignoreCase = true)
+                    .fetchSemanticsNodes().isEmpty(),
+        )
         val sAsk = ctx.getString(R.string.qa_ask_cta)
         val qaInput = composeRule.onNode(hasSetTextAction())
         qaInput.performTextInput("¿En qué mes florece?")
@@ -232,6 +239,15 @@ class OculiE2ETest {
                 composeRule.onAllNodesWithText("periodos secos", substring = true, ignoreCase = true)
                     .fetchSemanticsNodes().isNotEmpty()
         }
+        val febNodes = composeRule.onAllNodesWithText("febrero", substring = true, ignoreCase = true)
+        val ansNode = if (febNodes.fetchSemanticsNodes().isNotEmpty()) {
+            febNodes.onFirst()
+        } else {
+            composeRule.onAllNodesWithText("picos secos", substring = true, ignoreCase = true).onFirst()
+        }
+        runCatching { ansNode.performScrollTo() }
+        composeRule.waitForIdle()
+        Thread.sleep(500)
         captureScreenshot("06_ficha_qa.png")
 
         // Navigate back from FichaScreen to tab bar, then open Collection
@@ -249,12 +265,14 @@ class OculiE2ETest {
         composeRule.onNodeWithText("Guayacán amarillo", substring = true).assertIsDisplayed()
         captureScreenshot("04_coleccion_avistamiento.png")
 
-        // Verify Map tab shows >= 1 saved sighting pin
+        // Verify Map tab shows >= 1 saved sighting pin AND pin is actually rendered on MapLibre
         composeRule.onNodeWithText(sNavMap, substring = false).performClick()
         composeRule.waitForIdle()
         composeRule.onAllNodes(
             hasText("1 avistamientos", substring = true) or hasText("1 sightings", substring = true),
         ).onFirst().assertIsDisplayed()
+        val pinCount = verifyMapSightingPinVisible(composeRule.activity)
+        assertTrue("Expected >= 1 sighting pin rendered on map layer, got $pinCount", pinCount > 0)
         captureScreenshot("05_mapa_pin.png")
 
         // =====================================================================
@@ -394,6 +412,33 @@ class OculiE2ETest {
                         count.set(features.size)
                         latch.countDown()
                     }, 4000L)
+                }
+            }
+        }
+        latch.await(15, TimeUnit.SECONDS)
+        return count.get()
+    }
+
+    private fun verifyMapSightingPinVisible(activity: Activity): Int {
+        val count = AtomicInteger(0)
+        val latch = CountDownLatch(1)
+        activity.runOnUiThread {
+            val mapView = findViewByType(activity.window.decorView, MapView::class.java)
+            if (mapView == null) {
+                latch.countDown()
+                return@runOnUiThread
+            }
+            mapView.getMapAsync { map ->
+                map.getStyle {
+                    mapView.postDelayed({
+                        val rect = RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat())
+                        val pins = map.queryRenderedFeatures(
+                            rect,
+                            org.gallelab.oculi.map.OfflineMapStyleBuilder.SIGHTINGS_LAYER_ID,
+                        )
+                        count.set(pins.size)
+                        latch.countDown()
+                    }, 3000L)
                 }
             }
         }

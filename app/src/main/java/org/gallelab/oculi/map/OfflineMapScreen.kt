@@ -110,9 +110,13 @@ fun OfflineMapScreen(
                         nightMode = isNight,
                     )
                 }
+                val latestLatLon = sightings.firstOrNull()?.let { s ->
+                    (s.latitude ?: CALI_LAT) to (s.longitude ?: CALI_LON)
+                }
                 MapLibreOfflineMapView(
                     context = context,
                     styleJson = styleJson,
+                    focusLatLon = latestLatLon,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -228,6 +232,7 @@ fun OfflineMapScreen(
 private fun MapLibreOfflineMapView(
     context: Context,
     styleJson: String,
+    focusLatLon: Pair<Double, Double>? = null,
     modifier: Modifier = Modifier,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -262,9 +267,12 @@ private fun MapLibreOfflineMapView(
                     map.uiSettings.isAttributionEnabled = false
                     map.uiSettings.isLogoEnabled = true
                     map.setLatLngBoundsForCameraTarget(VALLE_BOUNDS)
+                    val targetLat = focusLatLon?.first ?: CALI_LAT
+                    val targetLon = focusLatLon?.second ?: CALI_LON
+                    val zoom = if (focusLatLon != null) 13.5 else 10.5
                     map.cameraPosition = CameraPosition.Builder()
-                        .target(LatLng(CALI_LAT, CALI_LON))
-                        .zoom(10.5)
+                        .target(LatLng(targetLat, targetLon))
+                        .zoom(zoom)
                         .build()
                     if (tag != styleJson) {
                         tag = styleJson
@@ -278,7 +286,16 @@ private fun MapLibreOfflineMapView(
                 mv.tag = styleJson
                 mv.post {
                     mv.getMapAsync { map ->
-                        map.setStyle(Style.Builder().fromJson(styleJson))
+                        map.setStyle(Style.Builder().fromJson(styleJson)) { _ ->
+                            if (focusLatLon != null) {
+                                map.moveCamera(
+                                    org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
+                                        LatLng(focusLatLon.first, focusLatLon.second),
+                                        13.5,
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
             }
