@@ -296,7 +296,7 @@ fun PhotoIdScreen(
                 onSaveSighting = {
                     currentResult.top1?.let { top ->
                         collectionViewModel?.addSighting(
-                            org.gallelab.oculi.data.db.SightingEntity(
+                            org.gallelab.oculi.data.collection.SightingEntity(
                                 slug = top.slug,
                                 scientificName = top.entry?.scientificName ?: top.slug,
                                 commonNameEs = top.entry?.commonNameEs ?: top.slug,

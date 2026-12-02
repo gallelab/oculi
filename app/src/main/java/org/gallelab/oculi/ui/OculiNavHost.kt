@@ -202,7 +202,7 @@ fun OculiRoot(
                     onSaveSighting = {
                         val sp = app.checklistRepository.findBySlug(slug)
                         collectionViewModel.addSighting(
-                            org.gallelab.oculi.data.db.SightingEntity(
+                            org.gallelab.oculi.data.collection.SightingEntity(
                                 slug = slug,
                                 scientificName = sp?.scientificName ?: slug,
                                 commonNameEs = sp?.commonNameEs ?: slug,
