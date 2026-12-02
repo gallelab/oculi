@@ -151,12 +151,12 @@ fun OfflineMapScreen(
                 OfflinePill(modifier = Modifier.align(Alignment.TopEnd))
             }
 
-            // Permanent OpenStreetMap attribution overlay (PLAN.md Slice 2)
+            // Permanent OpenStreetMap attribution overlay (BottomEnd so it never overlaps MapLibre logo in BottomStart)
             Surface(
                 shape = OculiRadii.Pill,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
+                    .align(Alignment.BottomEnd)
                     .padding(OculiSpacing.GutterSm),
             ) {
                 Text(
@@ -250,18 +250,26 @@ private fun MapLibreOfflineMapView(
         factory = {
             mapView.apply {
                 getMapAsync { map ->
+                    map.uiSettings.isAttributionEnabled = false
+                    map.uiSettings.isLogoEnabled = true
                     map.setLatLngBoundsForCameraTarget(VALLE_BOUNDS)
                     map.cameraPosition = CameraPosition.Builder()
                         .target(LatLng(CALI_LAT, CALI_LON))
                         .zoom(10.5)
                         .build()
-                    map.setStyle(Style.Builder().fromJson(styleJson))
+                    if (tag != styleJson) {
+                        tag = styleJson
+                        map.setStyle(Style.Builder().fromJson(styleJson))
+                    }
                 }
             }
         },
         update = { mv ->
-            mv.getMapAsync { map ->
-                map.setStyle(Style.Builder().fromJson(styleJson))
+            if (mv.tag != styleJson) {
+                mv.tag = styleJson
+                mv.getMapAsync { map ->
+                    map.setStyle(Style.Builder().fromJson(styleJson))
+                }
             }
         },
         modifier = modifier,

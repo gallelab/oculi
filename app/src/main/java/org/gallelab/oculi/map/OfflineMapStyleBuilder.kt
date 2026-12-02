@@ -21,7 +21,7 @@ object OfflineMapStyleBuilder {
         nightMode: Boolean,
     ): String {
         val pmtilesUri = "pmtiles://file://${pmtilesFile.absolutePath}"
-        val glyphsDir = findSubdir(assetsDir, "glyphs")
+        val glyphsDir = findSubdir(assetsDir, "fonts") ?: findSubdir(assetsDir, "glyphs")
         val spritesDir = findSubdir(assetsDir, "sprites")
         val glyphsUri = if (glyphsDir != null) {
             "file://${glyphsDir.absolutePath}/{fontstack}/{range}.pbf"
@@ -29,10 +29,10 @@ object OfflineMapStyleBuilder {
             ""
         }
         val spriteUri = if (spritesDir != null) {
-            val spriteBase = if (nightMode) "night" else "light"
-            val candidate = File(spritesDir, spriteBase)
-            if (File(spritesDir, "$spriteBase.json").exists()) {
-                "file://${candidate.absolutePath}"
+            val candidates = if (nightMode) listOf("night", "dark") else listOf("light")
+            val match = candidates.firstOrNull { File(spritesDir, "$it.json").exists() }
+            if (match != null) {
+                "file://${File(spritesDir, match).absolutePath}"
             } else {
                 ""
             }
@@ -41,10 +41,11 @@ object OfflineMapStyleBuilder {
         }
 
         val bg = if (nightMode) "#080303" else "#E9EFE9"
+        val earth = if (nightMode) "#110404" else "#F4F1EA"
         val water = if (nightMode) "#1C0808" else "#B8D6E8"
         val landuse = if (nightMode) "#140606" else "#DCE8D5"
         val road = if (nightMode) "#5E1616" else "#FFFFFF"
-        val roadCasing = if (nightMode) "#2B0909" else "#D5DBD4"
+        val roadCasing = if (nightMode) "#2B0909" else "#C9D0C8"
         val building = if (nightMode) "#220A0A" else "#D9DFD8"
         val labelColor = if (nightMode) "#F06B6B" else "#233229"
         val pinColor = if (nightMode) "#FF3B30" else "#1E6B47"
@@ -77,6 +78,13 @@ object OfflineMapStyleBuilder {
               "id": "background",
               "type": "background",
               "paint": { "background-color": "$bg" }
+            },
+            {
+              "id": "earth",
+              "type": "fill",
+              "source": "protomaps",
+              "source-layer": "earth",
+              "paint": { "fill-color": "$earth" }
             },
             {
               "id": "landuse-park",

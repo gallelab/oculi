@@ -714,6 +714,17 @@ fun FichaContent(
                             color = Color.White,
                         )
                     }
+                    val credit = remember(slug) {
+                        org.gallelab.oculi.data.MediaCreditsRepository.getCredit(context.assets, slug)
+                    }
+                    credit?.let { c ->
+                        Text(
+                            text = "Foto: ${c.author} · ${c.license} (${c.source})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.78f),
+                            maxLines = 1,
+                        )
+                    }
                 }
 
                 // Floating Round "Leer en voz alta" Button (56dp = w-14 h-14)
