@@ -29,7 +29,7 @@ class PerchAudioClassifierTest {
         private var callIdx = 0
         override var isClosed: Boolean = false
             private set
-        override val outputNames: Set<String> = setOf("embedding", "label")
+        override val outputNames: Set<String> = setOf("embedding", "spatial_embedding", "label")
 
         override fun runFloatTensor(
             inputName: String,
@@ -90,10 +90,12 @@ class PerchAudioClassifierTest {
 
     @Test
     fun basicTier_usesProtopnetHeadAndMaxWindowAggregation() = runTest {
-        // Window 0 weak, Window 1 strong for class 0
+        // 16*4 = 64 spatial cells * dim=2 = 128 floats per window
+        val spWeak = FloatArray(128) { i -> if (i % 2 == 0) 0.2f else 0.9f }
+        val spStrong = FloatArray(128) { i -> if (i % 2 == 0) 1.0f else 0.0f }
         val fakeOutputs = listOf(
-            mapOf("embedding" to floatArrayOf(0.5f, 0.5f)),
-            mapOf("embedding" to floatArrayOf(1.0f, 0.0f)),
+            mapOf("embedding" to floatArrayOf(0.5f, 0.5f), "spatial_embedding" to spWeak),
+            mapOf("embedding" to floatArrayOf(1.0f, 0.0f), "spatial_embedding" to spStrong),
         )
         val mm = ModelManager(
             ownDispatcher = false,
@@ -104,14 +106,17 @@ class PerchAudioClassifierTest {
         )
         val head = ProtopnetHeadData(
             numClasses = 2,
-            protosPerClass = 1,
+            numPrototypes = 1,
             dim = 2,
-            logitScale = 6.0f,
+            l2NormEps = 1e-6f,
+            protoWeights = floatArrayOf(6.0f, 6.0f),
+            bias = floatArrayOf(0f, 0f),
             prototypes = floatArrayOf(
                 1f, 0f, // class 0
                 0f, 1f, // class 1
             ),
-            biases = floatArrayOf(0f, 0f),
+            originalPerchIndices = shortArrayOf(2, 3),
+            isNonAnimalEvent = booleanArrayOf(false, false),
         )
         val classifier = PerchAudioClassifier(
             tier = ModelTier.BASIC,

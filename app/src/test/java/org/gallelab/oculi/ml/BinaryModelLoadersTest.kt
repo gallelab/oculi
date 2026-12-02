@@ -14,49 +14,72 @@ class BinaryModelLoadersTest {
     @Test
     fun parseProtopnetHead_ocphV2_computesExactMaxPoolLogits() {
         val numClasses = 2
-        val protosPerClass = 2
+        val numPrototypes = 2
         val dim = 4
-        val logitScale = 2.5f
+        val l2NormEps = 1e-6f
 
-        val buf = ByteBuffer.allocate(16 + (numClasses * protosPerClass * dim + numClasses) * 4)
-            .order(ByteOrder.LITTLE_ENDIAN)
+        val totalBytes = 16 +
+            numClasses * numPrototypes * 4 +
+            numClasses * 4 +
+            numClasses * numPrototypes * dim * 2 +
+            numClasses * 2 +
+            numClasses
+        val buf = ByteBuffer.allocate(totalBytes).order(ByteOrder.LITTLE_ENDIAN)
         buf.put("OCPH".toByteArray(Charsets.US_ASCII))
         buf.putShort(2)
         buf.putShort(numClasses.toShort())
-        buf.putShort(protosPerClass.toShort())
+        buf.putShort(numPrototypes.toShort())
         buf.putShort(dim.toShort())
-        buf.putFloat(logitScale)
+        buf.putFloat(l2NormEps)
 
-        // Class 0 prototypes: [1,0,0,0], [0,1,0,0]
-        val protos = floatArrayOf(
-            1f, 0f, 0f, 0f,
-            0f, 1f, 0f, 0f,
-            // Class 1 prototypes: [0,0,1,0], [0,0,0,1]
-            0f, 0f, 1f, 0f,
-            0f, 0f, 0f, 1f,
-        )
-        for (v in protos) buf.putFloat(v)
+        // protoWeights [numClasses, numPrototypes]
+        val protoWeights = floatArrayOf(2.0f, 0.5f, 1.0f, 1.0f)
+        for (w in protoWeights) buf.putFloat(w)
 
-        // Biases: [0.5, -0.5]
+        // bias [numClasses]
         buf.putFloat(0.5f)
         buf.putFloat(-0.5f)
 
+        // prototypes [numClasses, numPrototypes, dim] as IEEE 754 half-floats (1.0f = 0x3C00, 0.0f = 0x0000)
+        val one: Short = 0x3C00.toShort()
+        val zero: Short = 0x0000.toShort()
+        val protosFp16 = shortArrayOf(
+            one, zero, zero, zero, // class 0 proto 0
+            zero, one, zero, zero, // class 0 proto 1
+            zero, zero, one, zero, // class 1 proto 0
+            zero, zero, zero, one, // class 1 proto 1
+        )
+        for (p in protosFp16) buf.putShort(p)
+
+        // originalPerchIndices [numClasses]
+        buf.putShort(10)
+        buf.putShort(20)
+
+        // isNonAnimalEvent [numClasses]
+        buf.put(0.toByte())
+        buf.put(1.toByte())
+
         val head = BinaryModelLoaders.parseProtopnetHead(buf.array())
         assertEquals(numClasses, head.numClasses)
-        assertEquals(protosPerClass, head.protosPerClass)
+        assertEquals(numPrototypes, head.numPrototypes)
         assertEquals(dim, head.dim)
-        assertEquals(logitScale, head.logitScale, 1e-6f)
+        assertFalse(head.isNonAnimalEvent[0])
+        assertTrue(head.isNonAnimalEvent[1])
 
-        // Unnormalized embedding [3, 4, 0, 0] -> L2 normalized [0.6, 0.8, 0, 0]
-        // Class 0 max dot = 0.8 -> logit = 0.5 + 0.8 * 2.5 = 2.5
-        // Class 1 max dot = 0.0 -> logit = -0.5 + 0.0 * 2.5 = -0.5
+        // spatialEmbedding [tDim=2, fDim=1, dim=4]:
+        // cell 0 = [3, 4, 0, 0] -> L2 norm [0.6, 0.8, 0, 0]
+        // cell 1 = [0, 0, 0, 0] -> [0, 0, 0, 0]
+        // Class 0: bias 0.5 + 2.0 * 0.6 + 0.5 * 0.8 = 2.1
+        // Class 1: bias -0.5 + 0 = -0.5
         val logits = BinaryModelLoaders.computeProtopnetLogits(
-            embedding = floatArrayOf(3f, 4f, 0f, 0f),
+            spatialEmbedding = floatArrayOf(3f, 4f, 0f, 0f, 0f, 0f, 0f, 0f),
+            tDim = 2,
+            fDim = 1,
             head = head,
         )
         assertEquals(2, logits.size)
-        assertTrue(abs(logits[0] - 2.5f) < 1e-5f)
-        assertTrue(abs(logits[1] - (-0.5f)) < 1e-5f)
+        assertTrue("Expected ~2.1, got ${logits[0]}", abs(logits[0] - 2.1f) < 1e-4f)
+        assertTrue("Expected ~-0.5, got ${logits[1]}", abs(logits[1] - (-0.5f)) < 1e-4f)
     }
 
     @Test

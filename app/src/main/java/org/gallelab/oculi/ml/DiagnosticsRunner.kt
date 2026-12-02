@@ -249,21 +249,26 @@ class DiagnosticsRunner(
                 loadMs = modelManager.state.value.lastLoadTimeMs
                 val requested = buildList {
                     if ("embedding" in session.outputNames) add("embedding")
+                    if ("spatial_embedding" in session.outputNames) add("spatial_embedding")
                     if ("label" in session.outputNames) add("label")
                 }
                 // Warmup
-                val warm = session.runFloatTensorMulti("inputs", dummyWindow, shape, requested)
+                session.runFloatTensorMulti("inputs", dummyWindow, shape, requested)
                 repeat(3) {
-                    var emb: FloatArray? = null
+                    var spatial: FloatArray? = null
                     windowTimes.add(
                         measureTimeMillis {
                             val out = session.runFloatTensorMulti("inputs", dummyWindow, shape, requested)
-                            emb = out["embedding"] ?: warm["embedding"]
+                            spatial = out["spatial_embedding"]
                         }
                     )
-                    if (protopnetHead != null && emb != null) {
+                    val sp = spatial
+                    if (protopnetHead != null && sp != null && sp.size % protopnetHead.dim == 0) {
+                        val spatialCount = sp.size / protopnetHead.dim
+                        val fDim = if (spatialCount % 4 == 0) 4 else 1
+                        val tDim = spatialCount / fDim
                         val t0 = System.nanoTime()
-                        BinaryModelLoaders.computeProtopnetLogits(emb!!, protopnetHead)
+                        BinaryModelLoaders.computeProtopnetLogits(sp, tDim, fDim, protopnetHead)
                         headTimes.add((System.nanoTime() - t0) / 1_000_000.0)
                     }
                 }
