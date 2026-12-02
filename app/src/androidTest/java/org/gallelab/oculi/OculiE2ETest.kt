@@ -116,10 +116,14 @@ class OculiE2ETest {
         val downloadCta = composeRule.onAllNodesWithText(sDownloadCta, substring = true)
         if (downloadCta.fetchSemanticsNodes().isNotEmpty()) {
             downloadCta.onFirst().performClick()
-            composeRule.waitForIdle()
-            val startBtn = composeRule.onAllNodes(
-                hasText("Descargar guía", substring = true) or hasText("Download guide", substring = true),
-            )
+            val startBtnMatcher = hasText("Descargar guía", substring = true) or
+                hasText("Download guide", substring = true)
+            composeRule.waitUntil(timeoutMillis = 15_000L) {
+                composeRule.onAllNodes(startBtnMatcher).fetchSemanticsNodes().isNotEmpty() ||
+                    composeRule.onAllNodesWithText(sPackReady, substring = true, ignoreCase = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+            }
+            val startBtn = composeRule.onAllNodes(startBtnMatcher)
             if (startBtn.fetchSemanticsNodes().isNotEmpty()) {
                 startBtn.onFirst().performClick()
             }
@@ -407,7 +411,15 @@ class OculiE2ETest {
 
     private fun captureScreenshot(name: String): File {
         val out = File(screenshotsDir, name)
-        device.takeScreenshot(out)
+        val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        if (bmp != null) {
+            out.outputStream().use { stream ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 90, stream)
+            }
+            bmp.recycle()
+        } else {
+            device.takeScreenshot(out)
+        }
         return out
     }
 
