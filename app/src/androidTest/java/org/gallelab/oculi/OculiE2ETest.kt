@@ -52,12 +52,7 @@ class OculiE2ETest {
             add(Manifest.permission.CAMERA)
             add(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                add(Manifest.permission.READ_MEDIA_IMAGES)
-                add(Manifest.permission.READ_MEDIA_AUDIO)
                 add(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                add(Manifest.permission.READ_EXTERNAL_STORAGE)
-                add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             }
         }.toTypedArray(),
     )
@@ -246,33 +241,51 @@ class OculiE2ETest {
     }
 
     private fun stageMediaFixtures(testCtx: Context, targetCtx: Context) {
-        // 1. Guayacán image -> /sdcard/Pictures/guayacan_e2e.jpg
-        val picDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-        picDir.mkdirs()
-        val picFile = File(picDir, "guayacan_e2e.jpg")
-        targetCtx.assets.open("species_photos/handroanthus-chrysanthus.webp").use { input ->
-            val bmp = BitmapFactory.decodeStream(input)
-            picFile.outputStream().use { out ->
-                bmp.compress(Bitmap.CompressFormat.JPEG, 92, out)
+        val resolver = targetCtx.contentResolver
+
+        // 1. Guayacán image -> MediaStore.Images.Media (for System Photo Picker)
+        runCatching {
+            val imgValues = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "guayacan_e2e.jpg")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
+                put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
             }
-            bmp.recycle()
+            val imgUri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imgValues)
+            if (imgUri != null) {
+                resolver.openOutputStream(imgUri)?.use { out ->
+                    targetCtx.assets.open("species_photos/handroanthus-chrysanthus.webp").use { input ->
+                        val bmp = BitmapFactory.decodeStream(input)
+                        bmp.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                        bmp.recycle()
+                    }
+                }
+                imgValues.clear()
+                imgValues.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(imgUri, imgValues, null, null)
+            }
         }
 
-        // 2. Barranquero WAV -> /sdcard/Download/barranquero_test.wav
-        val dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        dlDir.mkdirs()
-        val wavFile = File(dlDir, "barranquero_test.wav")
-        testCtx.assets.open("barranquero_test.wav").use { input ->
-            wavFile.outputStream().use { out -> input.copyTo(out) }
+        // 2. Barranquero WAV -> MediaStore.Downloads (for DocumentsUI OpenDocument)
+        runCatching {
+            val dlValues = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "barranquero_test.wav")
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, "audio/wav")
+                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val dlUri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, dlValues)
+            if (dlUri != null) {
+                resolver.openOutputStream(dlUri)?.use { out ->
+                    testCtx.assets.open("barranquero_test.wav").use { input ->
+                        input.copyTo(out)
+                    }
+                }
+                dlValues.clear()
+                dlValues.put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(dlUri, dlValues, null, null)
+            }
         }
-
-        val latch = CountDownLatch(1)
-        MediaScannerConnection.scanFile(
-            targetCtx,
-            arrayOf(picFile.absolutePath, wavFile.absolutePath),
-            arrayOf("image/jpeg", "audio/wav"),
-        ) { _, _ -> latch.countDown() }
-        latch.await(5, TimeUnit.SECONDS)
     }
 
     private fun enableAirplaneMode() {

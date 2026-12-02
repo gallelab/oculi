@@ -54,10 +54,14 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
+            E2E_EXIT=0
             gradle --no-daemon connectedDebugAndroidTest -Poculi.abiFilters=x86_64 || E2E_EXIT=$?
             mkdir -p e2e_screenshots
             adb pull /sdcard/Android/data/org.gallelab.oculi/files/e2e_screenshots/. e2e_screenshots/ || true
-            exit ${E2E_EXIT:-0}
+            if [ "$E2E_EXIT" -ne 0 ]; then
+              echo "connectedDebugAndroidTest failed with exit code $E2E_EXIT"
+              exit "$E2E_EXIT"
+            fi
 
       - name: Upload E2E screenshots artifact
         if: always()
