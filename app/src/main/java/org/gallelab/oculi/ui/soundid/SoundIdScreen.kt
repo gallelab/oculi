@@ -554,16 +554,24 @@ private fun DetectionCard(
                 OutlinedButton(
                     onClick = onOpenFicha,
                     shape = OculiRadii.Pill,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 44.dp),
                 ) {
-                    Text("Ver ficha", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = "Ver ficha",
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
                 Button(
                     onClick = onSaveSighting,
                     enabled = !isSaved,
                     shape = OculiRadii.Pill,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 44.dp),
@@ -576,7 +584,10 @@ private fun DetectionCard(
                     Spacer(modifier = Modifier.size(4.dp))
                     Text(
                         text = if (isSaved) "Guardado" else "Guardar",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
             }
