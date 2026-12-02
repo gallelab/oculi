@@ -2,13 +2,16 @@
 set -uo pipefail
 
 adb wait-for-device
+adb shell "rm -rf /data/local/tmp/oculi_e2e && mkdir -p /data/local/tmp/oculi_e2e" || true
+adb shell "svc wifi enable && svc data enable && cmd connectivity airplane-mode disable" || true
 adb logcat -c || true
 
 E2E_EXIT=0
 gradle --no-daemon connectedDebugAndroidTest -Poculi.abiFilters=x86_64 || E2E_EXIT=$?
 
 mkdir -p e2e_screenshots
-adb exec-out run-as org.gallelab.oculi tar -C files/e2e_screenshots -cf - . 2>/dev/null | tar -C e2e_screenshots -xf - || true
+adb pull /data/local/tmp/oculi_e2e e2e_screenshots_tmp && mv e2e_screenshots_tmp/* e2e_screenshots/ || true
+rm -rf e2e_screenshots_tmp
 ls -la e2e_screenshots/ || true
 adb logcat -d > e2e_screenshots/logcat.txt || true
 

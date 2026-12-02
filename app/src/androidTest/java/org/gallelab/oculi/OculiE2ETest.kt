@@ -410,23 +410,17 @@ class OculiE2ETest {
     }
 
     private fun captureScreenshot(name: String): File {
-        val out = File(screenshotsDir, name)
-        val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-        if (bmp != null) {
-            out.outputStream().use { stream ->
-                bmp.compress(Bitmap.CompressFormat.PNG, 90, stream)
-            }
-            bmp.recycle()
-        } else {
-            device.takeScreenshot(out)
+        runCatching {
+            device.executeShellCommand("mkdir -p /data/local/tmp/oculi_e2e")
+            device.executeShellCommand("screencap -p /data/local/tmp/oculi_e2e/$name")
         }
-        return out
+        return File("/data/local/tmp/oculi_e2e/$name")
     }
 
     private fun assertNightScreenshot(name: String) {
-        val file = captureScreenshot(name)
-        val bmp = BitmapFactory.decodeFile(file.absolutePath)
-            ?: error("Failed to decode screenshot $name")
+        captureScreenshot(name)
+        val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            ?: error("Failed to capture screenshot $name via UiAutomation")
         try {
             var whiteCount = 0
             var total = 0
