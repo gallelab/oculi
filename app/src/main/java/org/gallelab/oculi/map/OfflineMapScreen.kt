@@ -145,25 +145,31 @@ fun OfflineMapScreen(
             }
 
             // Persistent Top-Bar Offline Pill & OSM attribution
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(OculiSpacing.GutterMd),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
                     shape = OculiRadii.Pill,
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                    modifier = Modifier.align(Alignment.TopStart),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(end = OculiSpacing.GutterSm),
                 ) {
                     Text(
                         text = "© OpenStreetMap contributors",
                         style = OculiMonoStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
-                OfflinePill(modifier = Modifier.align(Alignment.TopEnd))
+                OfflinePill()
             }
         }
 

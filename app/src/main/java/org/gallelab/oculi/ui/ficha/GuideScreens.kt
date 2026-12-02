@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.HelpOutline
@@ -487,6 +488,7 @@ fun FichaScreen(
     app: OculiApp,
     slug: String,
     onBack: () -> Unit,
+    onSaveSighting: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val entry = remember(slug) { app.checklistRepository.findBySlug(slug) }
@@ -569,6 +571,7 @@ fun FichaScreen(
         } else {
             null
         },
+        onSaveSighting = onSaveSighting,
     )
 }
 
@@ -585,6 +588,7 @@ fun FichaContent(
     isListening: Boolean = false,
     ttsBanner: String? = null,
     onInstallSpanishVoice: (() -> Unit)? = null,
+    onSaveSighting: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var selectedTabIndex by remember(slug) { mutableIntStateOf(0) }
@@ -654,7 +658,26 @@ fun FichaContent(
                         contentDescription = stringResource(R.string.ficha_back),
                         onClick = onBack,
                     )
-                    OfflinePill()
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (onSaveSighting != null) {
+                            CircularIconButton(
+                                icon = Icons.Filled.BookmarkAdd,
+                                contentDescription = stringResource(R.string.photo_save_sighting_a11y),
+                                onClick = {
+                                    onSaveSighting()
+                                    Toast.makeText(
+                                        context,
+                                        "Avistamiento guardado: ${entry?.commonNameEs ?: slug}",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                            )
+                        }
+                        OfflinePill()
+                    }
                 }
 
                 // Bottom-left Name, Italic Scientific Name & Group/Pending Badges Over Hero

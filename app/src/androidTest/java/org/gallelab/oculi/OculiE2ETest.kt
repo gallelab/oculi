@@ -191,10 +191,27 @@ class OculiE2ETest {
         // =====================================================================
         // (d) Save sighting & verify it appears in Collection and as Map pin
         // =====================================================================
-        val saveBtn = composeRule.onAllNodesWithText(sSaveSighting, substring = true)
-        if (saveBtn.fetchSemanticsNodes().isNotEmpty()) {
-            saveBtn.onFirst().performClick()
+        val directSaveText = composeRule.onAllNodesWithText(sSaveSighting, substring = true)
+        val directSaveDesc = composeRule.onAllNodesWithContentDescription(sSaveSighting, ignoreCase = true)
+        if (directSaveText.fetchSemanticsNodes().isNotEmpty()) {
+            directSaveText.onFirst().performClick()
+            composeRule.waitForIdle()
+            val viewFichaBtn = composeRule.onAllNodes(
+                hasText("Ver ficha", substring = true) or hasText("View", substring = true),
+            )
+            viewFichaBtn.onFirst().performClick()
+        } else if (directSaveDesc.fetchSemanticsNodes().isNotEmpty()) {
+            directSaveDesc.onFirst().performClick()
+            composeRule.waitForIdle()
+            val viewFichaBtn = composeRule.onAllNodes(
+                hasText("Ver ficha", substring = true) or hasText("View", substring = true),
+            )
+            viewFichaBtn.onFirst().performClick()
         } else {
+            // UncertainResultView ("Not sure"): tap top candidate to open Ficha, then save sighting there
+            composeRule.onNodeWithText("Handroanthus chrysanthus", substring = true, ignoreCase = true)
+                .performClick()
+            composeRule.waitForIdle()
             composeRule.onNodeWithContentDescription(sSaveSighting, ignoreCase = true).performClick()
         }
         composeRule.waitForIdle()
@@ -202,11 +219,6 @@ class OculiE2ETest {
         // =====================================================================
         // (e) Ficha Q&A: "¿En qué mes florece?" returns factual response from ficha
         // =====================================================================
-        val viewFichaBtn = composeRule.onAllNodes(
-            hasText("Ver ficha", substring = true) or hasText("View", substring = true),
-        )
-        viewFichaBtn.onFirst().performClick()
-        composeRule.waitForIdle()
         val qaInput = composeRule.onNode(hasSetTextAction())
         qaInput.performScrollTo()
         qaInput.performTextInput("¿En qué mes florece?")
