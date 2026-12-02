@@ -54,6 +54,23 @@ Last updated: `2026-12-02T21:40:00Z`
 - **Audio Holdout Baseline (`eval/audio_holdout_manifest.csv`, N=70 across 34 bird species):**
   - All (70): Top-1 `85.7%`, Top-3 `91.4%`, Mean Conf `56.2%`
   - `momotus-aequatorialis` (6): Top-1 `100.0%` (6/6), Mean Conf `61.5%` (range `41.3%–75.7%`; `barranquero_test.wav` = `43.5%` pre-probe)
-- **Next Step (Block 4):** Measure 4 GB emulator memory (PSS) and per-step latency telemetry in `OculiE2ETest.kt` and record in `docs/STATUS.md`.
-- **Decisión pendiente:** Ninguna por ahora.
+- **Merged:** PR #16 (`feat/improve-audio-holdout` -> `main`, `cbdfdeb`).
+
+### Block 4 — 4 GB Emulator Memory (PSS) & Per-Step Latency Telemetry (`feat/e2e-memory-latency-telemetry`)
+Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64`, `ram-size: 4096M`, `heap-size: 512M`) via `OculiE2ETest.recordTelemetry` (`Debug.MemoryInfo.totalPss` + `SystemClock.elapsedRealtime()`):
+
+| Step | Latency (`en-US` / `es-CO`) | PSS (`en-US` / `es-CO`) | Native Heap (`en-US`) |
+| --- | --- | --- | --- |
+| `onboarding_core_pack` | `57.3 s` / `34.8 s` | `213.4 MB` / `209.3 MB` | `38.3 MB` |
+| `map_km18_tiles` | `4.3 s` / `4.2 s` | `216.3 MB` / `212.5 MB` | `41.1 MB` |
+| `photo_id_guayacan` | `21.6 s` / `12.1 s` | `564.9 MB` / `570.1 MB` | `364.0 MB` |
+| `ficha_qa` | `2.8 s` / `2.3 s` | `570.4 MB` / `565.8 MB` | `366.7 MB` |
+| `collection_and_map_pin` | `4.6 s` / `4.4 s` | `584.2 MB` / `583.9 MB` | `380.2 MB` |
+| `audio_id_barranquero` | `15.7 s` / `9.8 s` | `397.0 MB` / `391.0 MB` | `90.4 MB` |
+| `red_night_mode` | `5.9 s` / `6.0 s` | `398.8 MB` / `395.8 MB` | `93.6 MB` |
+
+- **Peak PSS:** **`584.2 MB`** (well within the 4 GB device budget; `ModelManager` single-session rule confirmed by native heap dropping from `380.2 MB` -> `90.4 MB` when switching from BioCAP to Perch).
+- **Next Step (`docs/PLAN.md`):** Slices 0, 1, 2, and 3 are all merged and verified. Merge `slice-0/models-and-manifest` PR once `export-models.yml` (`46988761914`) completes to ship the retrained Block 2/3 vision & audio heads.
+- **Decisión pendiente:** **Slice 4** (optional PRO LLM add-on — Gemma 4 E2B via `litertlm-android` for >= 8 GB devices) is dormant per `docs/PLAN.md` until explicitly requested by the user.
+
 
