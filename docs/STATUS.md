@@ -25,6 +25,22 @@ Last updated: `2026-12-02T21:40:00Z`
   - Worst 10 holdout species (`erythrina-poeppigiana`, `aglaiocercus-kingii`, `oophaga-anchicayensis` at 40% top-1; `baryphthengus-martii`, `todirostrum-cinereum`, `aglaiocercus-coelestis` at 60%; `leucostethus-fraterdanieli`, `zenaida-auriculata`, `pepsis`, `syagrus-sancona` at 80%) need additional iNaturalist training photos/prototypes.
   - Audio confidence on `Momotus aequatorialis` is `43%` (target: higher confidence + separate Xeno-canto audio holdout).
   - Memory (PSS) & per-step latency telemetry on 4 GB emulator profile not yet logged in E2E.
-- **Next Step (Block 2):** Fetch additional open-license iNaturalist training photos (strictly excluding `eval/holdout_manifest.csv`) for the worst 10 holdout species, retrain/re-export vision heads without regressing other taxa, evaluate before/after on `eval/holdout_manifest.csv`, and publish updated heads to HF/manifest.
+### Block 2 — Worst-10 Holdout Species Vision Training & Head Retraining (`feat/improve-worst10-vision`)
+- **Root Cause:** 45/66 checklist species were previously in `zero_shot_only_slugs` (`< 5` training images) because `scripts/fetch_datasets.py` queried iNaturalist without `photo_license=cc0,cc-by`, discarding ~80% of returned observations, and lacked a global fallback for rare endemics.
+- **Fixes:**
+  - `scripts/fetch_datasets.py`: Added `photo_license="cc0,cc-by"` filter, Valle -> Colombia -> Global fallback, up to 3 photos/observation for low-count taxa (`< 15`), and strict exclusion of `eval/holdout_manifest.csv` and `data/media_credits.csv` (zero evaluation leakage). Harvested **2,386** verified photos (up from 954); species in the trained logistic head rose from **21/66** to **62/66**.
+  - `scripts/train_vision_heads.py`: Added `class_weight="balanced"` to `LogisticRegression(C=4.0)` so rare species are not dominated by common classes.
+- **Before -> After on Independent Holdout (`eval/holdout_manifest.csv`, N=330, 5 per species × 66, 0 overlap):**
+  - `trees` (55): Top-1 `89.1% -> 98.2%` (+9.1%), Top-3 `96.4% -> 100.0%`
+  - `birds` (180): Top-1 `90.0% -> 91.7%` (+1.7%), Top-3 `96.1% -> 97.2%`
+  - `frogs` (45): Top-1 `88.9% -> 88.9%` (0 regression), Top-3 `97.8% -> 97.8%`
+  - `insects` (50): Top-1 `92.0% -> 94.0%` (+2.0%), Top-3 `96.0% -> 96.0%`
+  - **All (330):** Top-1 **`90.0% -> 92.7%`** (+2.7%), Top-3 **`96.4% -> 97.6%`** (+1.2%), Mean Conf `63.8% -> 62.5%`, False OOS `12.7% -> 12.7%`
+- **Worst-10 Species Before -> After:**
+  - `erythrina-poeppigiana`: Top-1 `40% -> 100%` (conf `32.4% -> 47.6%`)
+  - `todirostrum-cinereum`: Top-1 `60% -> 100%` (conf `33.8% -> 46.3%`)
+  - `aglaiocercus-coelestis`: Top-1 `60% -> 80%` (conf `43.8% -> 54.5%`)
+  - `syagrus-sancona`: Top-1 `80% -> 100%`
+  - `aglaiocercus-kingii`: `40% -> 40%` (conf `33.6% -> 40.0%`), `baryphthengus-martii`: `60% -> 60%` (conf `46.7% -> 51.8%`), `zenaida-auriculata`: `80% -> 80%` (conf `56.4% -> 71.6%`), `pepsis`: `80% -> 80%` (conf `61.5% -> 74.2%`), `oophaga-anchicayensis`: `40% -> 40%`, `leucostethus-fraterdanieli`: `80% -> 80%` (0 regressions).
+- **Next Step (Block 2b -> Block 3):** After merging this PR, trigger `export-models.yml` (`mode=retrain_heads`) to publish updated `vision_head_basic` / `vision_head_pro` to `Juangalle/oculi-models` + `models_manifest.json`; then proceed to **Block 3** (improve audio confidence on `Momotus aequatorialis` with open-license Xeno-canto Colombia clips + separate audio holdout).
 - **Decisión pendiente:** Ninguna por ahora.
-

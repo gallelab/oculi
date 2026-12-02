@@ -74,31 +74,63 @@ def deterministic_split(group_key: str) -> str:
 
 def _inat_photo_candidates(
     taxon_name: str,
-    bbox: tuple[float, float, float, float],
+    bbox: tuple[float, float, float, float] | None,
     per_page: int = 80,
+    photo_license: str | None = None,
 ) -> list[dict[str, Any]]:
-    min_lon, min_lat, max_lon, max_lat = bbox
-    q = urllib.parse.urlencode(
-        {
-            "taxon_name": taxon_name,
-            "quality_grade": "research",
-            "photos": "true",
-            "swlat": str(min_lat),
-            "swlng": str(min_lon),
-            "nelat": str(max_lat),
-            "nelng": str(max_lon),
-            "per_page": str(per_page),
-            "order_by": "votes",
-        }
-    )
+    params: dict[str, str] = {
+        "taxon_name": taxon_name,
+        "quality_grade": "research",
+        "photos": "true",
+        "per_page": str(per_page),
+        "order_by": "votes",
+    }
+    if bbox is not None:
+        min_lon, min_lat, max_lon, max_lat = bbox
+        params.update(
+            {
+                "swlat": str(min_lat),
+                "swlng": str(min_lon),
+                "nelat": str(max_lat),
+                "nelng": str(max_lon),
+            }
+        )
+    if photo_license:
+        params["photo_license"] = photo_license
+    q = urllib.parse.urlencode(params)
     url = f"https://api.inaturalist.org/v1/observations?{q}"
     data = http_get_json(url, timeout=30, min_delay_s=0.55)
     return data.get("results", [])
 
 
+def _load_excluded_photo_ids() -> tuple[set[int], set[str]]:
+    """Exclude holdout_manifest.csv and bundled media_credits.csv to prevent evaluation leakage."""
+    excluded_obs: set[int] = set()
+    excluded_urls: set[str] = set()
+    holdout_csv = EVAL_DIR / "holdout_manifest.csv"
+    if holdout_csv.exists():
+        with holdout_csv.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                obs_s = str(r.get("obs_id") or "").strip()
+                if obs_s.isdigit():
+                    excluded_obs.add(int(obs_s))
+                u = str(r.get("photo_url") or "").strip()
+                if u:
+                    excluded_urls.add(u)
+    credits_csv = DATA_DIR / "media_credits.csv"
+    if credits_csv.exists():
+        with credits_csv.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                u = str(r.get("source_url") or r.get("url") or "").strip()
+                if u:
+                    excluded_urls.add(u)
+    return excluded_obs, excluded_urls
+
+
 def harvest_photos(max_per_taxon: int = 80, max_nc_eval: int = 10) -> Path:
     rows = load_checklist()
     checklist_sci = {normalize_sci_name(r["scientific_name"]) for r in rows}
+    excluded_obs, excluded_urls = _load_excluded_photo_ids()
     photos_root = RAW_MEDIA_DIR / "photos"
     photos_root.mkdir(parents=True, exist_ok=True)
     MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
@@ -148,7 +180,7 @@ def harvest_photos(max_per_taxon: int = 80, max_nc_eval: int = 10) -> Path:
                         }
                     )
 
-    # 2. Harvest research-grade iNaturalist photos (Valle bbox first, then Colombia)
+    # 2. Harvest research-grade iNaturalist photos (Valle -> Colombia -> Global) with CC0/CC-BY filter
     for r in rows:
         slug = r["slug"]
         sci = normalize_sci_name(r["scientific_name"])
@@ -156,51 +188,67 @@ def harvest_photos(max_per_taxon: int = 80, max_nc_eval: int = 10) -> Path:
         open_count = 0
         nc_count = 0
 
-        obs_list = _inat_photo_candidates(sci, BBOX_VALLE, per_page=min(100, max_per_taxon))
-        if len(obs_list) < max_per_taxon:
-            obs_list.extend(_inat_photo_candidates(sci, COLOMBIA_BOUNDS, per_page=min(100, max_per_taxon)))
+        obs_list = _inat_photo_candidates(
+            sci, BBOX_VALLE, per_page=min(100, max_per_taxon), photo_license="cc0,cc-by"
+        )
+        if len(obs_list) < 20:
+            obs_list.extend(
+                _inat_photo_candidates(
+                    sci, COLOMBIA_BOUNDS, per_page=min(100, max_per_taxon), photo_license="cc0,cc-by"
+                )
+            )
+        if len(obs_list) < 20:
+            obs_list.extend(
+                _inat_photo_candidates(
+                    sci, None, per_page=min(100, max_per_taxon), photo_license="cc0,cc-by"
+                )
+            )
 
         for obs in obs_list:
             obs_id = int(obs.get("id", 0))
-            if not obs_id or obs_id in seen_obs:
+            if not obs_id or obs_id in seen_obs or obs_id in excluded_obs:
                 continue
             seen_obs.add(obs_id)
 
             photos = obs.get("photos") or []
             if not photos:
                 continue
-            p0 = photos[0]
-            lic = normalize_license(p0.get("license_code") or obs.get("license_code") or "")
-            img_url = (p0.get("url") or "").replace("square.", "medium.")
-            if not img_url:
-                continue
-
             user_login = (obs.get("user") or {}).get("login") or "unknown"
-            attr = p0.get("attribution") or f"(c) {user_login}, iNaturalist #{obs_id} ({lic})"
 
-            if lic in PHOTO_TRAIN_LICENSES and open_count < max_per_taxon:
-                split = deterministic_split(f"{slug}:{user_login}:{obs_id}")
-                open_count += 1
-            elif lic in PHOTO_EVAL_NC_LICENSES and nc_count < max_nc_eval:
-                split = "eval"
-                nc_count += 1
-            else:
-                continue
+            # Take up to 3 photos per observation if we are still low on open-license samples
+            max_photos_this_obs = 3 if open_count < 15 else 1
+            for p_idx, p0 in enumerate(photos[:max_photos_this_obs]):
+                lic = normalize_license(p0.get("license_code") or obs.get("license_code") or "")
+                img_url = (p0.get("url") or "").replace("square.", "medium.")
+                if not img_url or img_url in excluded_urls:
+                    continue
 
-            dest = photos_root / slug / f"inat_{obs_id}.jpg"
-            meta = {
-                "taxon_slug": slug,
-                "split": split,
-                "source": "inaturalist",
-                "record_id": f"inat:{obs_id}",
-                "url": img_url,
-                "license": lic,
-                "attribution": attr,
-                "sample_weight": "1.0",
-                "local_path": str(dest),
-                "sha256": "",
-            }
-            download_jobs.append((img_url, dest, meta))
+                attr = p0.get("attribution") or f"(c) {user_login}, iNaturalist #{obs_id} ({lic})"
+
+                if lic in PHOTO_TRAIN_LICENSES and open_count < max_per_taxon:
+                    split = deterministic_split(f"{slug}:{user_login}:{obs_id}")
+                    open_count += 1
+                elif lic in PHOTO_EVAL_NC_LICENSES and nc_count < max_nc_eval and p_idx == 0:
+                    split = "eval"
+                    nc_count += 1
+                else:
+                    continue
+
+                suffix = "" if p_idx == 0 else f"_p{p_idx}"
+                dest = photos_root / slug / f"inat_{obs_id}{suffix}.jpg"
+                meta = {
+                    "taxon_slug": slug,
+                    "split": split,
+                    "source": "inaturalist",
+                    "record_id": f"inat:{obs_id}{suffix}",
+                    "url": img_url,
+                    "license": lic,
+                    "attribution": attr,
+                    "sample_weight": "1.0",
+                    "local_path": str(dest),
+                    "sha256": "",
+                }
+                download_jobs.append((img_url, dest, meta))
             if open_count >= max_per_taxon and nc_count >= max_nc_eval:
                 break
 
@@ -220,7 +268,7 @@ def harvest_photos(max_per_taxon: int = 80, max_nc_eval: int = 10) -> Path:
     ]
     seen_otros: set[int] = set()
     for oq in otros_queries:
-        obs_list = _inat_photo_candidates(oq, COLOMBIA_BOUNDS, per_page=45)
+        obs_list = _inat_photo_candidates(oq, COLOMBIA_BOUNDS, per_page=35, photo_license="cc0,cc-by")
         kept_here = 0
         for obs in obs_list:
             obs_id = int(obs.get("id", 0))
