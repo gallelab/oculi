@@ -203,3 +203,7 @@ dependencies {
     androidTestImplementation("androidx.test:rules:1.6.1")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }
+
+configurations.configureEach {
+    resolutionStrategy.force("com.google.code.findbugs:jsr305:3.0.2")
+}
