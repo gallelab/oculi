@@ -222,7 +222,6 @@ class OculiE2ETest {
         val sAsk = ctx.getString(R.string.qa_ask_cta)
         val qaInput = composeRule.onNode(hasSetTextAction())
         qaInput.performTextInput("¿En qué mes florece?")
-        runCatching { androidx.test.espresso.Espresso.closeSoftKeyboard() }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription(sAsk, ignoreCase = true).performClick()
         composeRule.waitUntil(timeoutMillis = 10_000L) {
