@@ -29,26 +29,121 @@ object ClipImagePreprocessor {
         val newW = (w * scale).roundToInt().coerceAtLeast(TARGET_SIZE)
         val newH = (h * scale).roundToInt().coerceAtLeast(TARGET_SIZE)
 
-        val resized = if (newW == w && newH == h) {
-            bitmap
+        val pixels = if (newW == w && newH == h) {
+            val out = IntArray(TARGET_SIZE * TARGET_SIZE)
+            bitmap.getPixels(out, 0, TARGET_SIZE, 0, 0, TARGET_SIZE, TARGET_SIZE)
+            out
         } else {
-            Bitmap.createScaledBitmap(bitmap, newW, newH, true)
-        }
-
-        val left = (newW - TARGET_SIZE) / 2
-        val top = (newH - TARGET_SIZE) / 2
-        val cropped = Bitmap.createBitmap(resized, left, top, TARGET_SIZE, TARGET_SIZE)
-        if (resized !== bitmap && resized !== cropped) {
-            resized.recycle()
-        }
-
-        val pixels = IntArray(TARGET_SIZE * TARGET_SIZE)
-        cropped.getPixels(pixels, 0, TARGET_SIZE, 0, 0, TARGET_SIZE, TARGET_SIZE)
-        if (cropped !== bitmap) {
-            cropped.recycle()
+            val src = IntArray(w * h)
+            bitmap.getPixels(src, 0, w, 0, 0, w, h)
+            resizeBicubicAndCenterCrop(src, w, h, newW, newH)
         }
 
         return normalizeArgbPixels(pixels)
+    }
+
+    /**
+     * Exact separable Keys bicubic (a = -0.5, matching PIL.Image.Resampling.BICUBIC)
+     * followed by 224x224 center crop.
+     */
+    private fun resizeBicubicAndCenterCrop(
+        src: IntArray,
+        srcW: Int,
+        srcH: Int,
+        dstW: Int,
+        dstH: Int,
+    ): IntArray {
+        val cropLeft = (dstW - TARGET_SIZE) / 2
+        val cropTop = (dstH - TARGET_SIZE) / 2
+
+        // Horizontal pass for the cropped columns [cropLeft .. cropLeft + TARGET_SIZE)
+        val tmpR = FloatArray(srcH * TARGET_SIZE)
+        val tmpG = FloatArray(srcH * TARGET_SIZE)
+        val tmpB = FloatArray(srcH * TARGET_SIZE)
+        val scaleX = srcW.toDouble() / dstW.toDouble()
+
+        for (xOut in 0 until TARGET_SIZE) {
+            val dstX = cropLeft + xOut
+            val srcX = (dstX + 0.5) * scaleX - 0.5
+            val ix = kotlin.math.floor(srcX).toInt()
+            val fx = srcX - ix
+            val wx0 = cubicWeight(-1.0 - fx)
+            val wx1 = cubicWeight(-fx)
+            val wx2 = cubicWeight(1.0 - fx)
+            val wx3 = cubicWeight(2.0 - fx)
+            val x0 = (ix - 1).coerceIn(0, srcW - 1)
+            val x1 = ix.coerceIn(0, srcW - 1)
+            val x2 = (ix + 1).coerceIn(0, srcW - 1)
+            val x3 = (ix + 2).coerceIn(0, srcW - 1)
+
+            for (y in 0 until srcH) {
+                val rowOff = y * srcW
+                val p0 = src[rowOff + x0]
+                val p1 = src[rowOff + x1]
+                val p2 = src[rowOff + x2]
+                val p3 = src[rowOff + x3]
+
+                val outIdx = y * TARGET_SIZE + xOut
+                tmpR[outIdx] = (
+                    ((p0 ushr 16) and 0xFF) * wx0 +
+                        ((p1 ushr 16) and 0xFF) * wx1 +
+                        ((p2 ushr 16) and 0xFF) * wx2 +
+                        ((p3 ushr 16) and 0xFF) * wx3
+                    ).toFloat()
+                tmpG[outIdx] = (
+                    ((p0 ushr 8) and 0xFF) * wx0 +
+                        ((p1 ushr 8) and 0xFF) * wx1 +
+                        ((p2 ushr 8) and 0xFF) * wx2 +
+                        ((p3 ushr 8) and 0xFF) * wx3
+                    ).toFloat()
+                tmpB[outIdx] = (
+                    (p0 and 0xFF) * wx0 +
+                        (p1 and 0xFF) * wx1 +
+                        (p2 and 0xFF) * wx2 +
+                        (p3 and 0xFF) * wx3
+                    ).toFloat()
+            }
+        }
+
+        // Vertical pass for the cropped rows [cropTop .. cropTop + TARGET_SIZE)
+        val out = IntArray(TARGET_SIZE * TARGET_SIZE)
+        val scaleY = srcH.toDouble() / dstH.toDouble()
+
+        for (yOut in 0 until TARGET_SIZE) {
+            val dstY = cropTop + yOut
+            val srcY = (dstY + 0.5) * scaleY - 0.5
+            val iy = kotlin.math.floor(srcY).toInt()
+            val fy = srcY - iy
+            val wy0 = cubicWeight(-1.0 - fy)
+            val wy1 = cubicWeight(-fy)
+            val wy2 = cubicWeight(1.0 - fy)
+            val wy3 = cubicWeight(2.0 - fy)
+            val y0 = (iy - 1).coerceIn(0, srcH - 1) * TARGET_SIZE
+            val y1 = iy.coerceIn(0, srcH - 1) * TARGET_SIZE
+            val y2 = (iy + 1).coerceIn(0, srcH - 1) * TARGET_SIZE
+            val y3 = (iy + 2).coerceIn(0, srcH - 1) * TARGET_SIZE
+
+            val outRow = yOut * TARGET_SIZE
+            for (xOut in 0 until TARGET_SIZE) {
+                val r = (tmpR[y0 + xOut] * wy0 + tmpR[y1 + xOut] * wy1 + tmpR[y2 + xOut] * wy2 + tmpR[y3 + xOut] * wy3)
+                    .roundToInt().coerceIn(0, 255)
+                val g = (tmpG[y0 + xOut] * wy0 + tmpG[y1 + xOut] * wy1 + tmpG[y2 + xOut] * wy2 + tmpG[y3 + xOut] * wy3)
+                    .roundToInt().coerceIn(0, 255)
+                val b = (tmpB[y0 + xOut] * wy0 + tmpB[y1 + xOut] * wy1 + tmpB[y2 + xOut] * wy2 + tmpB[y3 + xOut] * wy3)
+                    .roundToInt().coerceIn(0, 255)
+                out[outRow + xOut] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+        return out
+    }
+
+    private fun cubicWeight(t: Double): Double {
+        val x = kotlin.math.abs(t)
+        return when {
+            x <= 1.0 -> (1.5 * x - 2.5) * x * x + 1.0
+            x < 2.0 -> ((-0.5 * x + 2.5) * x - 4.0) * x + 2.0
+            else -> 0.0
+        }
     }
 
     fun normalizeArgbPixels(pixels: IntArray): FloatArray {

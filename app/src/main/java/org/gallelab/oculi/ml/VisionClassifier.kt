@@ -236,38 +236,46 @@ class VisionClassifier(
             }
         }
 
-        // 2. Zero-shot text similarity probabilities over checklist + distractors
+        // 2. Zero-shot text similarity probabilities over checklist species only (no 1,000-distractor dilution),
+        // while still tracking max distractor similarity for open-set rejection.
         var zsChecklist: FloatArray? = null
-        var zsDistMax = 0f
-        var zsDistSum = 0f
-        var zsChkMax = 0f
+        var zsDistRatio = 0f
+        var zsChkMaxCos = Float.NEGATIVE_INFINITY
+        var zsDistMaxCos = Float.NEGATIVE_INFINITY
 
         if (textEmbeddings != null && obs.embedding.size == textEmbeddings.dim && textEmbeddings.count > 0) {
-            val scaledSims = FloatArray(textEmbeddings.count)
+            val rawCos = FloatArray(textEmbeddings.count)
             for (r in 0 until textEmbeddings.count) {
                 var dot = 0f
                 val rowOffset = r * textEmbeddings.dim
                 for (d in 0 until textEmbeddings.dim) {
                     dot += obs.embedding[d] * textEmbeddings.matrix[rowOffset + d]
                 }
-                scaledSims[r] = dot * logitScale
+                rawCos[r] = dot
             }
-            val zsAll = softmax(scaledSims)
-            val chkScores = FloatArray(numChecklist)
-            for (i in 0 until numChecklist) {
+
+            val chkScaled = FloatArray(numChecklist) { i ->
                 val textIdx = checklistTextIndexBySlug[checklistSlugs[i]]
-                val prob = if (textIdx != null && textIdx < zsAll.size) zsAll[textIdx] else 0f
-                chkScores[i] = prob
-                if (prob > zsChkMax) zsChkMax = prob
+                val c = if (textIdx != null && textIdx < rawCos.size) rawCos[textIdx] else -1e4f
+                if (c > zsChkMaxCos) zsChkMaxCos = c
+                c * logitScale
             }
+            zsChecklist = softmax(chkScaled)
+
             for (dIdx in distractorTextIndices) {
-                if (dIdx < zsAll.size) {
-                    val p = zsAll[dIdx]
-                    zsDistSum += p
-                    if (p > zsDistMax) zsDistMax = p
+                if (dIdx < rawCos.size && rawCos[dIdx] > zsDistMaxCos) {
+                    zsDistMaxCos = rawCos[dIdx]
                 }
             }
-            zsChecklist = chkScores
+            if (zsDistMaxCos > Float.NEGATIVE_INFINITY && zsChkMaxCos > Float.NEGATIVE_INFINITY) {
+                val maxScaled = max(zsDistMaxCos * logitScale, zsChkMaxCos * logitScale)
+                var sumChecklistExp = 0.0
+                for (v in chkScaled) {
+                    sumChecklistExp += exp((v - maxScaled).toDouble())
+                }
+                val distExp = exp((zsDistMaxCos * logitScale - maxScaled).toDouble())
+                zsDistRatio = (distExp / (distExp + sumChecklistExp)).toFloat()
+            }
         }
 
         // 3. Blend head + zero-shot without renormalizing away open-set mass
@@ -298,13 +306,15 @@ class VisionClassifier(
         }
 
         val otrosScore = when {
-            hasHead && hasZs -> alpha * headOtros + (1f - alpha) * zsDistMax
+            hasHead && hasZs -> alpha * headOtros + (1f - alpha) * zsDistRatio
             hasHead -> headOtros
-            hasZs -> zsDistSum
+            hasZs -> zsDistRatio
             else -> 1f
         }
 
-        val distractorWins = hasZs && distractorTextIndices.isNotEmpty() && zsDistMax > zsChkMax
+        val distractorWins = hasZs &&
+            distractorTextIndices.isNotEmpty() &&
+            zsDistMaxCos > zsChkMaxCos + 0.025f
 
         return SingleScore(
             checklistScores = combined,
