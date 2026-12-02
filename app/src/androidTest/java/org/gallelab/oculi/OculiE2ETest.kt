@@ -220,7 +220,6 @@ class OculiE2ETest {
         // (e) Ficha Q&A: "¿En qué mes florece?" returns factual response from ficha
         // =====================================================================
         val qaInput = composeRule.onNode(hasSetTextAction())
-        qaInput.performScrollTo()
         qaInput.performTextInput("¿En qué mes florece?")
         composeRule.onNode(
             hasContentDescription("Enviar", substring = true, ignoreCase = true) or
