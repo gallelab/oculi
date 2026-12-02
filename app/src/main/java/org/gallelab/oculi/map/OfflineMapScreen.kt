@@ -276,8 +276,10 @@ private fun MapLibreOfflineMapView(
         update = { mv ->
             if (mv.tag != styleJson) {
                 mv.tag = styleJson
-                mv.getMapAsync { map ->
-                    map.setStyle(Style.Builder().fromJson(styleJson))
+                mv.post {
+                    mv.getMapAsync { map ->
+                        map.setStyle(Style.Builder().fromJson(styleJson))
+                    }
                 }
             }
         },
