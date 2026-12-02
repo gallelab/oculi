@@ -82,7 +82,9 @@ fun OfflineMapScreen(
 
     LaunchedEffect(styleTarGz) {
         if (styleTarGz != null && styleTarGz.exists()) {
-            assetsExtracted = MapStyleAssetsExtractor.ensureExtracted(styleTarGz, mapAssetsDir)
+            assetsExtracted = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                MapStyleAssetsExtractor.ensureExtracted(styleTarGz, mapAssetsDir)
+            }
         }
     }
 
@@ -237,14 +239,12 @@ private fun MapLibreOfflineMapView(
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 Lifecycle.Event.ON_STOP -> mapView.onStop()
-                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onDestroy()
         }
     }
 
@@ -273,6 +273,11 @@ private fun MapLibreOfflineMapView(
                     map.setStyle(Style.Builder().fromJson(styleJson))
                 }
             }
+        },
+        onRelease = { mv ->
+            mv.onPause()
+            mv.onStop()
+            mv.onDestroy()
         },
         modifier = modifier,
     )

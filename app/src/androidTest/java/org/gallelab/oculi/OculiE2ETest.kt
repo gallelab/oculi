@@ -69,7 +69,7 @@ class OculiE2ETest {
         val inst = InstrumentationRegistry.getInstrumentation()
         device = UiDevice.getInstance(inst)
         val targetCtx = inst.targetContext
-        screenshotsDir = File(targetCtx.getExternalFilesDir(null), "e2e_screenshots").apply {
+        screenshotsDir = File(targetCtx.filesDir, "e2e_screenshots").apply {
             mkdirs()
         }
         stageMediaFixtures(inst.context, targetCtx)
@@ -338,20 +338,22 @@ class OculiE2ETest {
                 return@runOnUiThread
             }
             mapView.getMapAsync { map ->
-                map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(3.505, -76.625), 13.5))
-                mapView.postDelayed({
-                    val rect = RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat())
-                    val features = map.queryRenderedFeatures(
-                        rect,
-                        "roads",
-                        "landuse-park",
-                        "earth",
-                        "water",
-                        "buildings",
-                    )
-                    count.set(features.size)
-                    latch.countDown()
-                }, 4000L)
+                map.getStyle {
+                    map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(3.505, -76.625), 13.5))
+                    mapView.postDelayed({
+                        val rect = RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat())
+                        val features = map.queryRenderedFeatures(
+                            rect,
+                            "roads",
+                            "landuse-park",
+                            "earth",
+                            "water",
+                            "buildings",
+                        )
+                        count.set(features.size)
+                        latch.countDown()
+                    }, 4000L)
+                }
             }
         }
         latch.await(15, TimeUnit.SECONDS)

@@ -92,10 +92,12 @@ fun OculiRoot(
                 OculiBottomNavBar(
                     selectedTab = activeTab,
                     onSelectTab = { tab ->
-                        navController.navigate(tab.route) {
-                            popUpTo(OculiBottomTab.IDENTIFY.route) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                        if (currentRoute != tab.route) {
+                            navController.navigate(tab.route) {
+                                popUpTo(OculiBottomTab.IDENTIFY.route) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     },
                 )

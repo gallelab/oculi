@@ -8,9 +8,8 @@ E2E_EXIT=0
 gradle --no-daemon connectedDebugAndroidTest -Poculi.abiFilters=x86_64 || E2E_EXIT=$?
 
 mkdir -p e2e_screenshots
-adb shell "ls -la /storage/emulated/0/Android/data/org.gallelab.oculi/files/e2e_screenshots" || true
-adb pull /storage/emulated/0/Android/data/org.gallelab.oculi/files/e2e_screenshots e2e_screenshots_tmp && mv e2e_screenshots_tmp/* e2e_screenshots/ || true
-rm -rf e2e_screenshots_tmp
+adb exec-out run-as org.gallelab.oculi tar -C files/e2e_screenshots -cf - . 2>/dev/null | tar -C e2e_screenshots -xf - || true
+ls -la e2e_screenshots/ || true
 adb logcat -d > e2e_screenshots/logcat.txt || true
 
 if [ "$E2E_EXIT" -ne 0 ]; then
