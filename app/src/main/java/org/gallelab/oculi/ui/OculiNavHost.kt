@@ -92,10 +92,12 @@ fun OculiRoot(
                 OculiBottomNavBar(
                     selectedTab = activeTab,
                     onSelectTab = { tab ->
-                        navController.navigate(tab.route) {
-                            popUpTo(OculiBottomTab.IDENTIFY.route) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                        if (currentRoute != tab.route) {
+                            navController.navigate(tab.route) {
+                                popUpTo(OculiBottomTab.IDENTIFY.route) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     },
                 )
@@ -197,6 +199,23 @@ fun OculiRoot(
                     app = app,
                     slug = slug,
                     onBack = { navController.popBackStack() },
+                    onSaveSighting = {
+                        val sp = app.checklistRepository.findBySlug(slug)
+                        collectionViewModel.addSighting(
+                            org.gallelab.oculi.data.collection.SightingEntity(
+                                slug = slug,
+                                scientificName = sp?.scientificName ?: slug,
+                                commonNameEs = sp?.commonNameEs ?: slug,
+                                commonNameEn = sp?.commonNameEn ?: slug,
+                                taxonGroup = sp?.taxonGroup?.key ?: "plant",
+                                locationName = "Valle del Cauca",
+                                observedAtEpochMs = System.currentTimeMillis(),
+                                modality = "photo",
+                                confidence = 0.5f,
+                                tierUsed = settings.selectedTier.id,
+                            ),
+                        )
+                    },
                 )
             }
             composable(OculiRoutes.PREVIEW_LISTENING) {

@@ -61,7 +61,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            val abiProp = providers.gradleProperty("oculi.abiFilters").orElse("arm64-v8a").get()
+            abiFilters += abiProp.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         }
 
         resourceConfigurations += listOf("es", "es-rCO", "en")
@@ -194,4 +195,15 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
     testImplementation(libs.androidx.room.testing)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
+}
+
+configurations.configureEach {
+    resolutionStrategy.force("com.google.code.findbugs:jsr305:3.0.2")
 }

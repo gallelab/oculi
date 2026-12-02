@@ -293,6 +293,29 @@ fun PhotoIdScreen(
                 inferenceMs = lastInferenceMs,
                 onBackToCamera = { classification = null },
                 onOpenFicha = onOpenFicha,
+                onSaveSighting = {
+                    currentResult.top1?.let { top ->
+                        collectionViewModel?.addSighting(
+                            org.gallelab.oculi.data.collection.SightingEntity(
+                                slug = top.slug,
+                                scientificName = top.entry?.scientificName ?: top.slug,
+                                commonNameEs = top.entry?.commonNameEs ?: top.slug,
+                                commonNameEn = top.entry?.commonNameEn ?: top.slug,
+                                taxonGroup = top.entry?.taxonGroup?.key ?: "plant",
+                                locationName = "Valle del Cauca",
+                                observedAtEpochMs = System.currentTimeMillis(),
+                                modality = "photo",
+                                confidence = top.score,
+                                tierUsed = settings.selectedTier.id,
+                            ),
+                        )
+                        Toast.makeText(
+                            context,
+                            "Avistamiento guardado: ${top.entry?.commonNameEs ?: top.slug}",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
             )
         } else {
             val missingOrgan = PlantOrgan.entries.firstOrNull { cand ->

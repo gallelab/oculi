@@ -143,10 +143,20 @@ fun CameraXLiveViewfinder(
         }
     }
 
-    AndroidView(
-        factory = { previewView },
-        modifier = modifier.fillMaxSize(),
-    )
+    val isNight = OculiTheme.colors.isNightMode
+    Box(modifier = modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { previewView },
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (isNight) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color(0x9E4A0000)),
+            )
+        }
+    }
 }
 
 @Composable

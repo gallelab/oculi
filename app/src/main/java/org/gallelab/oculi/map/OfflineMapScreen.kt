@@ -50,6 +50,7 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import java.io.File
@@ -81,7 +82,9 @@ fun OfflineMapScreen(
 
     LaunchedEffect(styleTarGz) {
         if (styleTarGz != null && styleTarGz.exists()) {
-            assetsExtracted = MapStyleAssetsExtractor.ensureExtracted(styleTarGz, mapAssetsDir)
+            assetsExtracted = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                MapStyleAssetsExtractor.ensureExtracted(styleTarGz, mapAssetsDir)
+            }
         }
     }
 
@@ -107,9 +110,13 @@ fun OfflineMapScreen(
                         nightMode = isNight,
                     )
                 }
+                val latestLatLon = sightings.firstOrNull()?.let { s ->
+                    (s.latitude ?: CALI_LAT) to (s.longitude ?: CALI_LON)
+                }
                 MapLibreOfflineMapView(
                     context = context,
                     styleJson = styleJson,
+                    focusLatLon = latestLatLon,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -141,30 +148,32 @@ fun OfflineMapScreen(
                 }
             }
 
-            // Persistent Top-Bar Offline Pill
-            Box(
+            // Persistent Top-Bar Offline Pill & OSM attribution
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(OculiSpacing.GutterMd),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                OfflinePill(modifier = Modifier.align(Alignment.TopEnd))
-            }
-
-            // Permanent OpenStreetMap attribution overlay (BottomEnd so it never overlaps MapLibre logo in BottomStart)
-            Surface(
-                shape = OculiRadii.Pill,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(OculiSpacing.GutterSm),
-            ) {
-                Text(
-                    text = "© OpenStreetMap contributors",
-                    style = OculiMonoStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                )
+                Surface(
+                    shape = OculiRadii.Pill,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(end = OculiSpacing.GutterSm),
+                ) {
+                    Text(
+                        text = "© OpenStreetMap contributors",
+                        style = OculiMonoStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+                OfflinePill()
             }
         }
 
@@ -187,7 +196,12 @@ fun OfflineMapScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = OculiSpacing.GutterSm),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         Text(
                             text = stringResource(R.string.map_offline_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -218,12 +232,14 @@ fun OfflineMapScreen(
 private fun MapLibreOfflineMapView(
     context: Context,
     styleJson: String,
+    focusLatLon: Pair<Double, Double>? = null,
     modifier: Modifier = Modifier,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
-        MapView(context).apply {
+        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(true)
+        MapView(context, options).apply {
             onCreate(Bundle())
         }
     }
@@ -235,14 +251,12 @@ private fun MapLibreOfflineMapView(
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 Lifecycle.Event.ON_STOP -> mapView.onStop()
-                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onDestroy()
         }
     }
 
@@ -253,9 +267,12 @@ private fun MapLibreOfflineMapView(
                     map.uiSettings.isAttributionEnabled = false
                     map.uiSettings.isLogoEnabled = true
                     map.setLatLngBoundsForCameraTarget(VALLE_BOUNDS)
+                    val targetLat = focusLatLon?.first ?: CALI_LAT
+                    val targetLon = focusLatLon?.second ?: CALI_LON
+                    val zoom = if (focusLatLon != null) 13.5 else 10.5
                     map.cameraPosition = CameraPosition.Builder()
-                        .target(LatLng(CALI_LAT, CALI_LON))
-                        .zoom(10.5)
+                        .target(LatLng(targetLat, targetLon))
+                        .zoom(zoom)
                         .build()
                     if (tag != styleJson) {
                         tag = styleJson
@@ -267,10 +284,26 @@ private fun MapLibreOfflineMapView(
         update = { mv ->
             if (mv.tag != styleJson) {
                 mv.tag = styleJson
-                mv.getMapAsync { map ->
-                    map.setStyle(Style.Builder().fromJson(styleJson))
+                mv.post {
+                    mv.getMapAsync { map ->
+                        map.setStyle(Style.Builder().fromJson(styleJson)) { _ ->
+                            if (focusLatLon != null) {
+                                map.moveCamera(
+                                    org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(
+                                        LatLng(focusLatLon.first, focusLatLon.second),
+                                        13.5,
+                                    ),
+                                )
+                            }
+                        }
+                    }
                 }
             }
+        },
+        onRelease = { mv ->
+            mv.onPause()
+            mv.onStop()
+            mv.onDestroy()
         },
         modifier = modifier,
     )
