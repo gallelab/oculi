@@ -7,20 +7,25 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,6 +53,7 @@ import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,6 +63,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,20 +72,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -177,27 +186,49 @@ fun PhotoIdScreen(
         }
     }
 
-    val takePictureLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture(),
-    ) { success ->
-        val uri = pendingCaptureUri
-        if (success && uri != null) {
-            addPhotoUri(uri)
-        }
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.CAMERA,
+            ) == PackageManager.PERMISSION_GRANTED,
+        )
     }
-
-    fun launchCameraCapture() {
-        val capturesDir = File(context.cacheDir, "captures").apply { mkdirs() }
-        val file = File(capturesDir, "oculi_${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        pendingCaptureUri = uri
-        takePictureLauncher.launch(uri)
-    }
+    var cameraImageCapture by remember { mutableStateOf<ImageCapture?>(null) }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) launchCameraCapture()
+        hasCameraPermission = granted
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasCameraPermission) {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    fun captureWithCameraX() {
+        val capture = cameraImageCapture ?: run {
+            errorMessage = "Cámara inicializando, intenta de nuevo en un segundo."
+            return
+        }
+        val capturesDir = File(context.cacheDir, "captures").apply { mkdirs() }
+        val file = File(capturesDir, "oculi_${System.currentTimeMillis()}.jpg")
+        val outputOptions = ImageCapture.OutputFileOptions.Builder(file).build()
+        capture.takePicture(
+            outputOptions,
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                    addPhotoUri(Uri.fromFile(file))
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    errorMessage = exception.message ?: "Error al capturar foto"
+                }
+            },
+        )
     }
 
     fun runInference() {
@@ -282,7 +313,7 @@ fun PhotoIdScreen(
         return
     }
 
-    val soundHint = stringResource(R.string.photo_sound_future_hint)
+    val galleryThumb = rememberLatestGalleryBitmap(selectedPhotos.lastOrNull()?.uri)
     CameraGuideContent(
         activeOrgan = activeOrgan,
         selectedOrgans = selectedPhotos.map { it.organ },
@@ -302,12 +333,8 @@ fun PhotoIdScreen(
             if (multiOrganMode) multiPicker.launch(req) else singlePicker.launch(req)
         },
         onTakePhoto = {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.CAMERA,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (granted) {
-                launchCameraCapture()
+            if (hasCameraPermission) {
+                captureWithCameraX()
             } else {
                 cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
             }
@@ -315,6 +342,16 @@ fun PhotoIdScreen(
         onIdentify = { runInference() },
         onOpenSound = {
             onOpenListeningPreview()
+        },
+        useStitchSampleViewfinder = false,
+        galleryThumb = galleryThumb,
+        viewfinderContent = {
+            CameraXLiveViewfinder(
+                hasPermission = hasCameraPermission,
+                onRequestPermission = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
+                onImageCaptureReady = { cameraImageCapture = it },
+                modifier = Modifier.fillMaxSize(),
+            )
         },
     )
 }
@@ -339,6 +376,9 @@ fun CameraGuideContent(
     onTakePhoto: () -> Unit,
     onIdentify: () -> Unit,
     onOpenSound: () -> Unit,
+    useStitchSampleViewfinder: Boolean = false,
+    galleryThumb: ImageBitmap? = null,
+    viewfinderContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val isNight = OculiTheme.colors.isNightMode
     val overlayScrim = if (isNight) Color(0xCC080100) else Color.Black.copy(alpha = 0.55f)
@@ -349,12 +389,14 @@ fun CameraGuideContent(
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        // Full-Screen Camera Viewfinder Photo (local bundled WebP)
-        LocalFieldPhoto(
-            resId = R.drawable.stitch_guayacan_flowers,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-        )
+        when {
+            viewfinderContent != null -> viewfinderContent()
+            useStitchSampleViewfinder -> LocalFieldPhoto(
+                resId = R.drawable.stitch_guayacan_flowers,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         if (isNight) {
             Box(
                 modifier = Modifier
@@ -488,14 +530,15 @@ fun CameraGuideContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = OculiSpacing.GutterLg, vertical = OculiSpacing.GutterMd),
+                    .clipToBounds()
+                    .padding(horizontal = OculiSpacing.GutterLg, vertical = OculiSpacing.GutterSm),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(3f / 4f)
-                        .heightIn(max = 300.dp),
+                        .fillMaxHeight(0.86f)
+                        .aspectRatio(3f / 4f, matchHeightConstraintsFirst = true)
+                        .heightIn(max = 280.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     val bracketColor = OculiTheme.colors.guayacan
@@ -628,14 +671,35 @@ fun CameraGuideContent(
                         onClick = onOpenGallery,
                         enabled = canAddMore,
                         shape = OculiRadii.Md,
+                        color = Color(0xFF1C241F),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
                         shadowElevation = 4.dp,
                         modifier = Modifier.size(56.dp),
                     ) {
-                        LocalFieldPhoto(
-                            resId = R.drawable.stitch_guayacan_tree,
-                            contentDescription = stringResource(R.string.photo_pick_gallery),
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                        when {
+                            galleryThumb != null -> Image(
+                                bitmap = galleryThumb,
+                                contentDescription = stringResource(R.string.photo_pick_gallery),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            useStitchSampleViewfinder -> LocalFieldPhoto(
+                                resId = R.drawable.stitch_guayacan_tree,
+                                contentDescription = stringResource(R.string.photo_pick_gallery),
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            else -> Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PhotoLibrary,
+                                    contentDescription = stringResource(R.string.photo_pick_gallery),
+                                    tint = Color.White.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
+                        }
                     }
 
                     // Primary 80dp Shutter Button (4dp white border, primary/80 fill, 56dp white inner circle)

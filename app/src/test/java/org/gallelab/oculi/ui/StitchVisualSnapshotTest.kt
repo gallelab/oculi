@@ -123,6 +123,7 @@ class StitchVisualSnapshotTest {
                 onTakePhoto = {},
                 onIdentify = {},
                 onOpenSound = {},
+                useStitchSampleViewfinder = true,
             )
         }
     }

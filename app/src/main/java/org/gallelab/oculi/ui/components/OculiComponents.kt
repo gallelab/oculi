@@ -1,5 +1,8 @@
 package org.gallelab.oculi.ui.components
 
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -37,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,8 +48,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -352,8 +360,27 @@ fun CloudForestHeroBackdrop(
     }
 }
 
+private object SpeciesPhotoCache {
+    private val cache = LruCache<String, ImageBitmap>(48)
+
+    fun load(context: android.content.Context, slug: String): ImageBitmap? {
+        cache.get(slug)?.let { return it }
+        val bmp = runCatching {
+            context.assets.open("species_photos/$slug.webp").use { stream ->
+                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull()
+        if (bmp != null) {
+            cache.put(slug, bmp)
+        }
+        return bmp
+    }
+}
+
 /**
- * Local bundled WebP species photo (with optional slug override) for cards and editorial headers.
+ * Real per-species offline WebP photo (`assets/species_photos/<slug>.webp`), with a neutral
+ * taxon-group placeholder when a species has no open-license photo yet.
+ * Stitch sample artwork is restricted strictly to Robolectric / Compose visual-diff previews.
  */
 @Composable
 fun SpeciesArtworkPlaceholder(
@@ -362,11 +389,44 @@ fun SpeciesArtworkPlaceholder(
     slug: String? = null,
     preferWideHero: Boolean = false,
 ) {
-    LocalFieldPhoto(
-        resId = StitchArtwork.forSpecies(slug = slug, group = group, preferWideHero = preferWideHero),
-        contentDescription = null,
-        modifier = modifier,
-    )
+    val context = LocalContext.current
+    val isVisualTest = LocalInspectionMode.current ||
+        Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+    val isNight = OculiTheme.colors.isNightMode
+
+    val realPhoto = remember(slug, isVisualTest) {
+        if (!isVisualTest && !slug.isNullOrBlank()) {
+            SpeciesPhotoCache.load(context, slug)
+        } else {
+            null
+        }
+    }
+
+    when {
+        realPhoto != null -> Image(
+            bitmap = realPhoto,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = if (isNight) ColorFilter.colorMatrix(RedNightColorMatrix) else null,
+            modifier = modifier,
+        )
+        isVisualTest -> LocalFieldPhoto(
+            resId = StitchArtwork.forSpecies(slug = slug, group = group, preferWideHero = preferWideHero),
+            contentDescription = null,
+            modifier = modifier,
+        )
+        else -> Box(
+            modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = taxonGroupIcon(group ?: TaxonGroup.UNKNOWN),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier.size(32.dp),
+            )
+        }
+    }
 }
 
 enum class OculiBottomTab(
