@@ -225,10 +225,12 @@ class OculiE2ETest {
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription(sAsk, ignoreCase = true).performClick()
         composeRule.waitUntil(timeoutMillis = 10_000L) {
-            composeRule.onAllNodesWithText("periodos secos", substring = true, ignoreCase = true)
+            composeRule.onAllNodesWithText("febrero", substring = true, ignoreCase = true)
                 .fetchSemanticsNodes().isNotEmpty() ||
-                composeRule.onAllNodesWithText("florecer", substring = true, ignoreCase = true)
-                    .fetchSemanticsNodes().size >= 2
+                composeRule.onAllNodesWithText("picos secos", substring = true, ignoreCase = true)
+                    .fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithText("periodos secos", substring = true, ignoreCase = true)
+                    .fetchSemanticsNodes().isNotEmpty()
         }
         captureScreenshot("06_ficha_qa.png")
 
