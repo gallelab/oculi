@@ -703,11 +703,11 @@ def train_local_audio_probes(
         clip_ids=clips_arr,
     )
 
-    # Probe target classes: frogs, soniferous insects, and any vocal taxon with >= 3 training windows + __ruido_otros__
+    # Probe target classes: vocal checklist taxa (birds, frogs, insects) with >= 3 training windows + __ruido_otros__
     probe_candidate_slugs = [
         r["slug"]
         for r in checklist_rows
-        if r["taxon_group"] in ("frogs", "insects")
+        if r["taxon_group"] in ("birds", "frogs", "insects")
         and int(np.sum((splits_arr == "train") & (slugs_arr == r["slug"]))) >= 3
     ]
     probe_classes = probe_candidate_slugs + ["__ruido_otros__"]
@@ -783,7 +783,7 @@ def train_local_audio_probes(
     y_tr = np.array([p_to_idx[s] for s in slugs_arr[train_mask]], dtype=np.int64)
 
     if int(np.sum(train_mask)) >= len(probe_classes) and len(probe_classes) >= 2 and len(np.unique(y_tr)) >= 2:
-        clf = LogisticRegression(C=3.0, max_iter=1000, solver="lbfgs")
+        clf = LogisticRegression(C=3.0, max_iter=1000, solver="lbfgs", class_weight="balanced")
         clf.fit(X_all[train_mask], y_tr, sample_weight=weights_arr[train_mask])
 
         W_p = np.zeros((len(probe_classes), 1536), dtype=np.float32)
