@@ -2,13 +2,14 @@ package org.gallelab.oculi
 
 import android.Manifest
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.RectF
-import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -77,38 +78,56 @@ class OculiE2ETest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun fullFieldWorkflow_onlineDownloadThenAirplaneModeOffline() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val sContinue = ctx.getString(R.string.tier_continue)
+        val sNavMap = ctx.getString(R.string.nav_map)
+        val sNavIdentify = ctx.getString(R.string.nav_photo_id)
+        val sNavCollection = ctx.getString(R.string.nav_collection)
+        val sNavSettings = ctx.getString(R.string.nav_settings)
+        val sDownloadCta = ctx.getString(R.string.map_download_pack_cta)
+        val sPackReady = ctx.getString(R.string.packs_status_ready)
+        val sBack = ctx.getString(R.string.ficha_back)
+        val sPickGallery = ctx.getString(R.string.photo_pick_gallery)
+        val sIdentify = ctx.getString(R.string.photo_identify)
+        val sSaveSighting = ctx.getString(R.string.photo_save_sighting_a11y)
 
         // =====================================================================
         // (a) Onboarding + Real Core Pack Download from Hugging Face to 100%
         // =====================================================================
-        val continueBtn = composeRule.onAllNodesWithText("Continuar", substring = true)
+        composeRule.waitUntil(timeoutMillis = 20_000L) {
+            composeRule.onAllNodesWithText(sContinue, substring = true).fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithText(sNavMap, substring = false).fetchSemanticsNodes().isNotEmpty()
+        }
+        val continueBtn = composeRule.onAllNodesWithText(sContinue, substring = true)
         if (continueBtn.fetchSemanticsNodes().isNotEmpty()) {
             captureScreenshot("01_onboarding_tier.png")
             continueBtn.onFirst().performClick()
-            composeRule.waitForIdle()
+            composeRule.waitUntil(timeoutMillis = 15_000L) {
+                composeRule.onAllNodesWithText(sNavMap, substring = false).fetchSemanticsNodes().isNotEmpty()
+            }
         }
 
-        // Navigate to Mapa -> "Descargar Core Pack" if Core Pack not yet complete
-        composeRule.onNodeWithText("Mapa", substring = false).performClick()
+        // Navigate to Map -> Download Core Pack if not yet complete
+        composeRule.onNodeWithText(sNavMap, substring = false).performClick()
         composeRule.waitForIdle()
-        val downloadCta = composeRule.onAllNodesWithText("Descargar Core Pack", substring = true)
+        val downloadCta = composeRule.onAllNodesWithText(sDownloadCta, substring = true)
         if (downloadCta.fetchSemanticsNodes().isNotEmpty()) {
             downloadCta.onFirst().performClick()
             composeRule.waitForIdle()
-            val startDownloadBtn = composeRule.onAllNodesWithText("Descargar guía", substring = true)
-            if (startDownloadBtn.fetchSemanticsNodes().isNotEmpty()) {
-                startDownloadBtn.onFirst().performClick()
+            val startBtn = composeRule.onAllNodes(
+                hasText("Descargar guía", substring = true) or hasText("Download guide", substring = true),
+            )
+            if (startBtn.fetchSemanticsNodes().isNotEmpty()) {
+                startBtn.onFirst().performClick()
             }
             captureScreenshot("01b_core_pack_downloading.png")
             // Wait up to 6 minutes for real Hugging Face Core Pack download (252 MB)
             composeRule.waitUntil(timeoutMillis = 360_000L) {
-                composeRule.onAllNodesWithText("listo", substring = true, ignoreCase = true)
+                composeRule.onAllNodesWithText(sPackReady, substring = true, ignoreCase = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
             captureScreenshot("01c_core_pack_ready.png")
-            // Back to main scaffold
-            composeRule.onNodeWithContentDescription("Volver", ignoreCase = true).performClick()
+            composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
             composeRule.waitForIdle()
         }
 
@@ -120,7 +139,7 @@ class OculiE2ETest {
         // =====================================================================
         // (b) Map: Verify MapLibre loaded vector tiles (feature count > 0 at Km 18)
         // =====================================================================
-        composeRule.onNodeWithText("Mapa", substring = false).performClick()
+        composeRule.onNodeWithText(sNavMap, substring = false).performClick()
         composeRule.waitForIdle()
         val km18Count = verifyMapLibreKm18Tiles(composeRule.activity)
         assertTrue("Expected MapLibre rendered features > 0 at Km 18, got $km18Count", km18Count > 0)
@@ -129,18 +148,17 @@ class OculiE2ETest {
         // =====================================================================
         // (c) Camera / Photo ID: Inject Guayacán photo -> Handroanthus chrysanthus in top-3
         // =====================================================================
-        composeRule.onNodeWithText("Identificar", substring = false).performClick()
+        composeRule.onNodeWithText(sNavIdentify, substring = false).performClick()
         composeRule.waitForIdle()
         captureScreenshot("03a_camara_en_vivo.png")
 
-        // Pick staged guayacan_e2e.jpg from Gallery
-        composeRule.onNodeWithContentDescription("Elegir foto de galería", ignoreCase = true).performClick()
+        composeRule.onNodeWithContentDescription(sPickGallery, ignoreCase = true).performClick()
         selectFirstMediaItemInSystemPicker("guayacan_e2e")
         composeRule.waitUntil(timeoutMillis = 15_000L) {
-            composeRule.onAllNodesWithText("Identificar (", substring = true)
+            composeRule.onAllNodesWithText("$sIdentify (", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Identificar (", substring = true).performClick()
+        composeRule.onNodeWithText("$sIdentify (", substring = true).performClick()
         composeRule.waitUntil(timeoutMillis = 45_000L) {
             composeRule.onAllNodesWithText("Handroanthus chrysanthus", substring = true, ignoreCase = true)
                 .fetchSemanticsNodes().isNotEmpty() ||
@@ -152,23 +170,29 @@ class OculiE2ETest {
         // =====================================================================
         // (d) Save sighting & verify it appears in Collection and as Map pin
         // =====================================================================
-        val saveBtn = composeRule.onAllNodesWithText("Guardar avistamiento", substring = true)
+        val saveBtn = composeRule.onAllNodesWithText(sSaveSighting, substring = true)
         if (saveBtn.fetchSemanticsNodes().isNotEmpty()) {
             saveBtn.onFirst().performClick()
         } else {
-            composeRule.onNodeWithContentDescription("Guardar avistamiento", ignoreCase = true).performClick()
+            composeRule.onNodeWithContentDescription(sSaveSighting, ignoreCase = true).performClick()
         }
         composeRule.waitForIdle()
 
         // =====================================================================
         // (e) Ficha Q&A: "¿En qué mes florece?" returns factual response from ficha
         // =====================================================================
-        composeRule.onNodeWithText("Ver ficha", substring = true).performClick()
+        val viewFichaBtn = composeRule.onAllNodes(
+            hasText("Ver ficha", substring = true) or hasText("View", substring = true),
+        )
+        viewFichaBtn.onFirst().performClick()
         composeRule.waitForIdle()
         val qaInput = composeRule.onNode(hasSetTextAction())
         qaInput.performScrollTo()
         qaInput.performTextInput("¿En qué mes florece?")
-        composeRule.onNode(hasContentDescription("Enviar", substring = true, ignoreCase = true)).performClick()
+        composeRule.onNode(
+            hasContentDescription("Enviar", substring = true, ignoreCase = true) or
+                hasContentDescription("Send", substring = true, ignoreCase = true),
+        ).performClick()
         composeRule.waitUntil(timeoutMillis = 10_000L) {
             composeRule.onAllNodesWithText("periodos secos", substring = true, ignoreCase = true)
                 .fetchSemanticsNodes().isNotEmpty() ||
@@ -178,9 +202,11 @@ class OculiE2ETest {
         captureScreenshot("06_ficha_qa.png")
 
         // Verify Collection tab shows saved sighting
-        composeRule.onNodeWithText("Colección", substring = false).performClick()
+        composeRule.onNodeWithText(sNavCollection, substring = false).performClick()
         composeRule.waitForIdle()
-        val sightingsTab = composeRule.onAllNodesWithText("Avistamientos (", substring = true)
+        val sightingsTab = composeRule.onAllNodes(
+            hasText("Avistamientos (", substring = true) or hasText("Sightings (", substring = true),
+        )
         if (sightingsTab.fetchSemanticsNodes().isNotEmpty()) {
             sightingsTab.onFirst().performClick()
             composeRule.waitForIdle()
@@ -189,15 +215,17 @@ class OculiE2ETest {
         captureScreenshot("04_coleccion_avistamiento.png")
 
         // Verify Map tab shows >= 1 saved sighting pin
-        composeRule.onNodeWithText("Mapa", substring = false).performClick()
+        composeRule.onNodeWithText(sNavMap, substring = false).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("1 avistamientos", substring = true).assertIsDisplayed()
+        composeRule.onAllNodes(
+            hasText("1 avistamientos", substring = true) or hasText("1 sightings", substring = true),
+        ).onFirst().assertIsDisplayed()
         captureScreenshot("05_mapa_pin.png")
 
         // =====================================================================
         // (f) Audio: Import Barranquero clip -> Momotus aequatorialis in top-3
         // =====================================================================
-        composeRule.onNodeWithText("Ajustes", substring = false).performClick()
+        composeRule.onNodeWithText(sNavSettings, substring = false).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Identificador de audio (Perch)", substring = true).performClick()
         composeRule.waitForIdle()
@@ -219,22 +247,22 @@ class OculiE2ETest {
         Thread.sleep(600)
         assertNightScreenshot("08_night_audio.png")
 
-        composeRule.onNodeWithContentDescription("Volver", ignoreCase = true).performClick()
+        composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
         composeRule.waitForIdle()
         Thread.sleep(500)
         assertNightScreenshot("09_night_settings.png")
 
-        composeRule.onNodeWithText("Identificar", substring = false).performClick()
+        composeRule.onNodeWithText(sNavIdentify, substring = false).performClick()
         composeRule.waitForIdle()
         Thread.sleep(500)
         assertNightScreenshot("10_night_identify.png")
 
-        composeRule.onNodeWithText("Mapa", substring = false).performClick()
+        composeRule.onNodeWithText(sNavMap, substring = false).performClick()
         composeRule.waitForIdle()
         Thread.sleep(1000)
         assertNightScreenshot("11_night_map.png")
 
-        composeRule.onNodeWithText("Colección", substring = false).performClick()
+        composeRule.onNodeWithText(sNavCollection, substring = false).performClick()
         composeRule.waitForIdle()
         Thread.sleep(500)
         assertNightScreenshot("12_night_collection.png")
@@ -245,13 +273,13 @@ class OculiE2ETest {
 
         // 1. Guayacán image -> MediaStore.Images.Media (for System Photo Picker)
         runCatching {
-            val imgValues = android.content.ContentValues().apply {
-                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "guayacan_e2e.jpg")
-                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
-                put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+            val imgValues = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "guayacan_e2e.jpg")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
+                put(MediaStore.Images.Media.IS_PENDING, 1)
             }
-            val imgUri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imgValues)
+            val imgUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imgValues)
             if (imgUri != null) {
                 resolver.openOutputStream(imgUri)?.use { out ->
                     targetCtx.assets.open("species_photos/handroanthus-chrysanthus.webp").use { input ->
@@ -261,20 +289,20 @@ class OculiE2ETest {
                     }
                 }
                 imgValues.clear()
-                imgValues.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                imgValues.put(MediaStore.Images.Media.IS_PENDING, 0)
                 resolver.update(imgUri, imgValues, null, null)
             }
         }
 
         // 2. Barranquero WAV -> MediaStore.Downloads (for DocumentsUI OpenDocument)
         runCatching {
-            val dlValues = android.content.ContentValues().apply {
-                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "barranquero_test.wav")
-                put(android.provider.MediaStore.Downloads.MIME_TYPE, "audio/wav")
-                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+            val dlValues = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, "barranquero_test.wav")
+                put(MediaStore.Downloads.MIME_TYPE, "audio/wav")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.Downloads.IS_PENDING, 1)
             }
-            val dlUri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, dlValues)
+            val dlUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, dlValues)
             if (dlUri != null) {
                 resolver.openOutputStream(dlUri)?.use { out ->
                     testCtx.assets.open("barranquero_test.wav").use { input ->
@@ -282,7 +310,7 @@ class OculiE2ETest {
                     }
                 }
                 dlValues.clear()
-                dlValues.put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                dlValues.put(MediaStore.Downloads.IS_PENDING, 0)
                 resolver.update(dlUri, dlValues, null, null)
             }
         }
@@ -345,7 +373,6 @@ class OculiE2ETest {
             byName.click()
             return
         }
-        // System Photo Picker thumbnail (ImageView inside RecyclerView/Compose grid)
         val thumb = device.wait(
             Until.findObject(By.pkg("com.google.android.providers.media.module").clazz("android.widget.ImageView")),
             5000,
@@ -361,7 +388,6 @@ class OculiE2ETest {
             direct.click()
             return
         }
-        // Open Downloads or search in DocumentsUI
         val searchBtn = device.findObject(By.descContains("Search"))
             ?: device.findObject(By.res("com.google.android.documentsui:id/option_menu_search"))
         if (searchBtn != null) {
@@ -387,7 +413,6 @@ class OculiE2ETest {
         try {
             var whiteCount = 0
             var total = 0
-            // Sample every 4th pixel for speed
             for (y in 0 until bmp.height step 4) {
                 for (x in 0 until bmp.width step 4) {
                     val px = bmp.getPixel(x, y)
