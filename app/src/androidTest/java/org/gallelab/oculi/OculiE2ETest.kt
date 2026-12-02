@@ -8,8 +8,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.RectF
 import android.os.Build
+import android.os.Debug
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.MediaStore
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -63,6 +66,7 @@ class OculiE2ETest {
 
     private lateinit var device: UiDevice
     private lateinit var screenshotsDir: File
+    private val telemetryRows = mutableListOf<String>()
 
     @Before
     fun setup() {
@@ -78,6 +82,7 @@ class OculiE2ETest {
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun fullFieldWorkflow_onlineDownloadThenAirplaneModeOffline() {
+        var stepStartMs = SystemClock.elapsedRealtime()
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val sContinue = ctx.getString(R.string.tier_continue)
         val sNavMap = ctx.getString(R.string.nav_map)
@@ -160,11 +165,13 @@ class OculiE2ETest {
         // =====================================================================
         // (b) Map: Verify MapLibre loaded vector tiles (feature count > 0 at Km 18)
         // =====================================================================
+        stepStartMs = recordTelemetry("onboarding_core_pack", stepStartMs)
         composeRule.onNodeWithText(sNavMap, substring = false).performClick()
         composeRule.waitForIdle()
         val km18Count = verifyMapLibreKm18Tiles(composeRule.activity)
         assertTrue("Expected MapLibre rendered features > 0 at Km 18, got $km18Count", km18Count > 0)
         captureScreenshot("02_mapa_km18.png")
+        stepStartMs = recordTelemetry("map_km18_tiles", stepStartMs)
 
         // =====================================================================
         // (c) Camera / Photo ID: Inject Guayacán photo -> Handroanthus chrysanthus in top-3
@@ -187,6 +194,7 @@ class OculiE2ETest {
                     .fetchSemanticsNodes().isNotEmpty()
         }
         captureScreenshot("03b_identificado_guayacan.png")
+        stepStartMs = recordTelemetry("photo_id_guayacan", stepStartMs)
 
         // =====================================================================
         // (d) Save sighting & verify it appears in Collection and as Map pin
@@ -249,6 +257,7 @@ class OculiE2ETest {
         composeRule.waitForIdle()
         Thread.sleep(500)
         captureScreenshot("06_ficha_qa.png")
+        stepStartMs = recordTelemetry("ficha_qa", stepStartMs)
 
         // Navigate back from FichaScreen to tab bar, then open Collection
         composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
@@ -274,6 +283,7 @@ class OculiE2ETest {
         val pinCount = verifyMapSightingPinVisible(composeRule.activity)
         assertTrue("Expected >= 1 sighting pin rendered on map layer, got $pinCount", pinCount > 0)
         captureScreenshot("05_mapa_pin.png")
+        stepStartMs = recordTelemetry("collection_and_map_pin", stepStartMs)
 
         // =====================================================================
         // (f) Audio: Import Barranquero clip -> Momotus aequatorialis in top-3
@@ -302,6 +312,7 @@ class OculiE2ETest {
         }
         assertNoMidWordWraps("SoundIdScreen_detected")
         captureScreenshot("07_audio_barranquero.png")
+        stepStartMs = recordTelemetry("audio_id_barranquero", stepStartMs)
 
         // =====================================================================
         // (g) Red Night Mode: Screenshot each tab & assert no dominant white pixels
@@ -338,6 +349,8 @@ class OculiE2ETest {
         composeRule.waitForIdle()
         Thread.sleep(500)
         assertNightScreenshot("12_night_collection.png")
+        recordTelemetry("red_night_mode", stepStartMs)
+        writeTelemetryReport()
     }
 
     private fun stageMediaFixtures(testCtx: Context, targetCtx: Context) {
@@ -534,6 +547,30 @@ class OculiE2ETest {
             device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 5000)
         }
         composeRule.waitForIdle()
+    }
+
+    private fun recordTelemetry(step: String, startMs: Long): Long {
+        val now = SystemClock.elapsedRealtime()
+        val elapsedMs = now - startMs
+        val memInfo = Debug.MemoryInfo()
+        Debug.getMemoryInfo(memInfo)
+        val pssMb = memInfo.totalPss / 1024.0
+        val javaHeapMb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024.0 * 1024.0)
+        val nativeHeapMb = Debug.getNativeHeapAllocatedSize() / (1024.0 * 1024.0)
+        val row = "$step|elapsed_ms=$elapsedMs|pss_mb=${"%.1f".format(pssMb)}|java_mb=${"%.1f".format(javaHeapMb)}|native_mb=${"%.1f".format(nativeHeapMb)}"
+        telemetryRows.add(row)
+        Log.i("OculiTelemetry", row)
+        assertTrue("PSS memory (${"%.1f".format(pssMb)} MB) exceeded 1500 MB budget at $step", pssMb < 1500.0)
+        return now
+    }
+
+    private fun writeTelemetryReport() {
+        val body = telemetryRows.joinToString("\n")
+        runCatching {
+            device.executeShellCommand("mkdir -p /data/local/tmp/oculi_e2e")
+            val escaped = body.replace("\"", "\\\"")
+            device.executeShellCommand("sh -c 'printf \"%s\\n\" \"$escaped\" > /data/local/tmp/oculi_e2e/telemetry.txt'")
+        }
     }
 
     private fun captureScreenshot(name: String): File {
