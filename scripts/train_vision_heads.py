@@ -147,6 +147,7 @@ def train_and_eval_single_space(
             C=4.0,
             max_iter=1000,
             solver="lbfgs",
+            class_weight="balanced",
         )
         clf.fit(X_tr, y_tr, sample_weight=w_tr)
 
