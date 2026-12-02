@@ -5,7 +5,6 @@ import org.gallelab.oculi.data.ChecklistEntry
 import org.gallelab.oculi.data.TaxonGroup
 import org.gallelab.oculi.data.ThresholdsConfig
 import org.gallelab.oculi.download.ModelTier
-import org.gallelab.oculi.ml.AudioProbeItem
 import org.gallelab.oculi.ml.AudioProbesData
 import org.gallelab.oculi.ml.ExecutionProviderMode
 import org.gallelab.oculi.ml.ModelManager
@@ -50,18 +49,30 @@ class PerchAudioClassifierTest {
         ChecklistEntry(
             slug = "rupicola-peruvianus",
             scientificName = "Rupicola peruvianus",
+            rank = "species",
             commonNameEs = "Gallito de las rocas",
             commonNameEn = "Andean Cock-of-the-rock",
             taxonGroup = TaxonGroup.BIRDS,
-            soundSupported = true,
+            habitatTags = listOf("cloud_forest"),
+            ebirdCode = "acotrk1",
+            gbifKey = "2482442",
+            perchLabel = "Rupicola peruvianus",
+            occurrenceEvidence = "ebird",
+            status = "confirmed",
         ),
         ChecklistEntry(
             slug = "boana-pugnax",
             scientificName = "Boana pugnax",
+            rank = "species",
             commonNameEs = "Rana platanera",
             commonNameEn = "Chirping Treefrog",
             taxonGroup = TaxonGroup.FROGS,
-            soundSupported = false,
+            habitatTags = listOf("wetland"),
+            ebirdCode = "",
+            gbifKey = "2428741",
+            perchLabel = "",
+            occurrenceEvidence = "gbif",
+            status = "confirmed",
         ),
     )
 
