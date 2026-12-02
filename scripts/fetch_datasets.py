@@ -433,6 +433,16 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
                         }
                     )
 
+    # Load excluded XC IDs from eval/audio_holdout_manifest.csv to prevent evaluation leakage
+    excluded_audio_ids: set[str] = set()
+    audio_holdout_csv = EVAL_DIR / "audio_holdout_manifest.csv"
+    if audio_holdout_csv.exists():
+        with audio_holdout_csv.open(encoding="utf-8") as f:
+            for hr in csv.DictReader(f):
+                rid = str(hr.get("record_id") or "").strip()
+                if rid:
+                    excluded_audio_ids.add(rid)
+
     # 2. Colombian Xeno-canto + GBIF Sound recordings for vocal taxa
     vocal_rows = [
         r
@@ -445,15 +455,29 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
         rank = r["rank"].strip().lower()
         open_cnt = 0
         nc_cnt = 0
+        seen_xc: set[str] = set()
 
-        xc_query = f'gen:"{sci}" cnt:"Colombia"' if rank == "genus" else f'sp:"{sci}" cnt:"Colombia"'
-        recs = _xc_search(xc_query, xc_key)
+        base_q = f'gen:"{sci}"' if rank == "genus" else f'sp:"{sci}"'
+        recs: list[dict[str, Any]] = []
+        # Query open-licensed Colombia recordings first so NC recordings don't crowd out per_page
+        for lic_tag in ("BY-SA", "BY", "CC0"):
+            recs.extend(_xc_search(f'{base_q} cnt:"Colombia" lic:{lic_tag}', xc_key))
+        if len(recs) < max_per_taxon:
+            for lic_tag in ("BY-SA", "BY", "CC0"):
+                recs.extend(_xc_search(f"{base_q} lic:{lic_tag}", xc_key))
+        if max_nc_eval > 0:
+            recs.extend(_xc_search(f'{base_q} cnt:"Colombia"', xc_key))
+
         for rec in recs:
             xc_id = str(rec.get("id", "")).strip()
+            rid = f"XC{xc_id}"
+            if not xc_id or xc_id in seen_xc or rid in excluded_audio_ids:
+                continue
+            seen_xc.add(xc_id)
             file_url = str(rec.get("file", "")).strip()
             if file_url.startswith("//"):
                 file_url = "https:" + file_url
-            if not xc_id or not file_url:
+            if not file_url:
                 continue
             lic = normalize_license(str(rec.get("lic", "")))
             length_str = str(rec.get("length", "0:00"))

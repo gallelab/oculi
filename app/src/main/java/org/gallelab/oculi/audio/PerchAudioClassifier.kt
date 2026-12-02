@@ -143,17 +143,27 @@ class PerchAudioClassifier(
                     }
                 }
 
-                // Blend local probes (frogs, insects, __ruido_otros__)
+                // Blend local probes (frogs, insects, calibrated checklist birds, __ruido_otros__)
                 if (audioProbes != null && audioProbes.classSlugs.size > 1) {
                     val pProbs = scoreLinearProbes(emb, audioProbes)
+                    val top3BirdIndices = winSpeciesScores.indices
+                        .filter { checklistBySlug[speciesList[it].slug]?.taxonGroup == TaxonGroup.BIRDS && winSpeciesScores[it] > 0f }
+                        .sortedByDescending { winSpeciesScores[it] }
+                        .take(3)
+                        .toSet()
                     for (ci in audioProbes.classSlugs.indices) {
                         val cSlug = audioProbes.classSlugs[ci]
                         if (cSlug == "__ruido_otros__") {
                             if (pProbs[ci] > maxNoiseScore) maxNoiseScore = pProbs[ci]
                         } else {
                             val ti = speciesList.indexOfFirst { it.slug == cSlug }
-                            if (ti >= 0 && pProbs[ci] > winSpeciesScores[ti]) {
-                                winSpeciesScores[ti] = pProbs[ci]
+                            if (ti >= 0) {
+                                val isBird = checklistBySlug[cSlug]?.taxonGroup == TaxonGroup.BIRDS
+                                if (!isBird || ti in top3BirdIndices) {
+                                    if (pProbs[ci] > winSpeciesScores[ti]) {
+                                        winSpeciesScores[ti] = pProbs[ci]
+                                    }
+                                }
                             }
                         }
                     }

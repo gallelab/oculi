@@ -42,5 +42,18 @@ Last updated: `2026-12-02T21:40:00Z`
   - `aglaiocercus-coelestis`: Top-1 `60% -> 80%` (conf `43.8% -> 54.5%`)
   - `syagrus-sancona`: Top-1 `80% -> 100%`
   - `aglaiocercus-kingii`: `40% -> 40%` (conf `33.6% -> 40.0%`), `baryphthengus-martii`: `60% -> 60%` (conf `46.7% -> 51.8%`), `zenaida-auriculata`: `80% -> 80%` (conf `56.4% -> 71.6%`), `pepsis`: `80% -> 80%` (conf `61.5% -> 74.2%`), `oophaga-anchicayensis`: `40% -> 40%`, `leucostethus-fraterdanieli`: `80% -> 80%` (0 regressions).
-- **Next Step (Block 2b -> Block 3):** After merging this PR, trigger `export-models.yml` (`mode=retrain_heads`) to publish updated `vision_head_basic` / `vision_head_pro` to `Juangalle/oculi-models` + `models_manifest.json`; then proceed to **Block 3** (improve audio confidence on `Momotus aequatorialis` with open-license Xeno-canto Colombia clips + separate audio holdout).
+- **Merged:** PR #15 (`feat/improve-worst10-vision` -> `main`, `bd11148`); `export-models.yml` (`mode=retrain_heads`, run `46988761914`) triggered in CI.
+
+### Block 3 — Audio Confidence & Separate Xeno-canto Audio Holdout (`feat/improve-audio-holdout`)
+- **Root Cause:** `scripts/fetch_datasets.py` queried Xeno-canto without license filters, so 228/235 audio rows were `cc-by-nc-sa`/`cc-by-nc` (`eval`) and 37/42 vocal taxa had 0 `train` clips (`momotus-aequatorialis` had 0 open-license train clips). Additionally, `scripts/export_audio.py` excluded birds from `audio_probes.bin` (`OCAP v1`), leaving `Momotus aequatorialis` diluted over 2,385 Colombia species (`43.4%` on `barranquero_test.wav` despite raw Perch logit `10.455`).
+- **Fixes:**
+  - `eval/audio_holdout_manifest.csv`: Created separate 70-clip Xeno-canto Colombia bird audio holdout across 34 species (including 6 `Momotus aequatorialis` Colombia recordings, strictly disjoint from training).
+  - `scripts/fetch_datasets.py`: Added Xeno-canto `lic:BY-SA`/`BY`/`CC0` queries (+ global fallback) and strict exclusion of `eval/audio_holdout_manifest.csv`.
+  - `scripts/export_audio.py`: Enabled checklist birds (`>= 3` training windows) in `audio_probes.bin` with `class_weight="balanced"`.
+  - `PerchAudioClassifier.kt`: Guarded bird probe blending by top-3 Perch Colombia head agreement so `OCAP v1` calibrates confidence without overriding Perch's 2,385-species ranking.
+- **Audio Holdout Baseline (`eval/audio_holdout_manifest.csv`, N=70 across 34 bird species):**
+  - All (70): Top-1 `85.7%`, Top-3 `91.4%`, Mean Conf `56.2%`
+  - `momotus-aequatorialis` (6): Top-1 `100.0%` (6/6), Mean Conf `61.5%` (range `41.3%–75.7%`; `barranquero_test.wav` = `43.5%` pre-probe)
+- **Next Step (Block 4):** Measure 4 GB emulator memory (PSS) and per-step latency telemetry in `OculiE2ETest.kt` and record in `docs/STATUS.md`.
 - **Decisión pendiente:** Ninguna por ahora.
+
