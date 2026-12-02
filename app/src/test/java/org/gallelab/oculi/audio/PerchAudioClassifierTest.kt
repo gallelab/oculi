@@ -66,13 +66,13 @@ class PerchAudioClassifierTest {
     )
 
     private val mapMeta = PerchMapMeta(
-        version = 1,
-        numClasses = 2,
+        schemaVersion = 1,
+        perchTotalClasses = 10,
         entries = listOf(
             PerchMapEntry(
                 slug = "rupicola-peruvianus",
                 scientificName = "Rupicola peruvianus",
-                rank = 0,
+                rank = "species",
                 taxonGroup = "birds",
                 soundSupported = true,
                 perchIndices = listOf(2),
@@ -80,7 +80,7 @@ class PerchAudioClassifierTest {
             PerchMapEntry(
                 slug = "boana-pugnax",
                 scientificName = "Boana pugnax",
-                rank = 1,
+                rank = "species",
                 taxonGroup = "frogs",
                 soundSupported = false,
                 perchIndices = emptyList(),
@@ -155,10 +155,12 @@ class PerchAudioClassifierTest {
             },
         )
         val probes = AudioProbesData(
-            count = 1,
+            numClasses = 1,
             dim = 2,
-            matrix = floatArrayOf(0f, 1f),
-            items = listOf(AudioProbeItem(id = "boana-pugnax", taxonGroup = "frogs", isNoise = false)),
+            temperature = 0.1f,
+            weights = floatArrayOf(0f, 1f),
+            bias = floatArrayOf(0f),
+            classSlugs = listOf("boana-pugnax"),
         )
         val classifier = PerchAudioClassifier(
             tier = ModelTier.PRO,
