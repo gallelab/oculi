@@ -284,6 +284,7 @@ class OculiE2ETest {
             .performScrollTo()
             .performClick()
         composeRule.waitForIdle()
+        assertNoMidWordWraps("SoundIdScreen")
         composeRule.onNodeWithText("Importar audio", substring = true)
             .performScrollTo()
             .performClick()
@@ -299,6 +300,7 @@ class OculiE2ETest {
             captureScreenshot("debug_audio_timeout.png")
             throw t
         }
+        assertNoMidWordWraps("SoundIdScreen_detected")
         captureScreenshot("07_audio_barranquero.png")
 
         // =====================================================================
@@ -568,6 +570,34 @@ class OculiE2ETest {
             )
         } finally {
             bmp.recycle()
+        }
+    }
+
+    private fun assertNoMidWordWraps(screenTag: String) {
+        val nodes = composeRule.onAllNodes(
+            androidx.compose.ui.test.SemanticsMatcher("hasTextLayout") { node ->
+                node.config.contains(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
+            },
+        ).fetchSemanticsNodes()
+        for (node in nodes) {
+            val texts = node.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }
+            val fullText = texts.joinToString("") { it.text }
+            if (fullText.isBlank()) continue
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            val layout = results.firstOrNull() ?: continue
+            for (line in 0 until (layout.lineCount - 1)) {
+                val endOffset = layout.getLineEnd(line, visibleEnd = true)
+                if (endOffset in 1 until fullText.length) {
+                    val prevChar = fullText[endOffset - 1]
+                    val nextChar = fullText[endOffset]
+                    if (prevChar.isLetter() && nextChar.isLetter()) {
+                        throw AssertionError(
+                            "[$screenTag] Mid-word line break detected in '$fullText' at offset $endOffset ('$prevChar|$nextChar')",
+                        )
+                    }
+                }
+            }
         }
     }
 }
