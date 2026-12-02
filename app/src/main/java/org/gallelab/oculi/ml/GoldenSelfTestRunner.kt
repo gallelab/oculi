@@ -5,6 +5,8 @@ import android.graphics.BitmapFactory
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.gallelab.oculi.audio.AudioFileDecoder
+import org.gallelab.oculi.audio.PerchAudioPreprocessor
 import org.gallelab.oculi.download.ModelTier
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -30,9 +32,28 @@ data class GoldenImageExpected(
 )
 
 @Serializable
+data class GoldenAudioTierExpected(
+    @SerialName("embedding_dim") val embeddingDim: Int = 0,
+    @SerialName("embedding_first16") val embeddingFirst16: List<Float> = emptyList(),
+    @SerialName("embedding_l2_norm") val embeddingL2Norm: Float? = null,
+    @SerialName("top3_perch_class_indices") val top3PerchClassIndices: List<Int> = emptyList(),
+    @SerialName("top3_perch_logits") val top3PerchLogits: List<Float> = emptyList(),
+)
+
+@Serializable
+data class GoldenAudioExpected(
+    @SerialName("asset_path") val assetPath: String = "golden/golden_audio_48k.wav",
+    @SerialName("sample_rate_hz") val sampleRateHz: Int = 48000,
+    @SerialName("perch_window_first32") val perchWindowFirst32: List<Float> = emptyList(),
+    @SerialName("perch_window_mid32") val perchWindowMid32: List<Float> = emptyList(),
+    val tiers: Map<String, GoldenAudioTierExpected> = emptyMap(),
+)
+
+@Serializable
 data class GoldenExpectedFile(
     @SerialName("schema_version") val schemaVersion: Int = 1,
     val image: GoldenImageExpected = GoldenImageExpected(),
+    val audio: GoldenAudioExpected = GoldenAudioExpected(),
 )
 
 @Serializable
@@ -48,6 +69,7 @@ data class GoldenSelfTestResult(
 class GoldenSelfTestRunner(
     private val assets: AssetManager,
     private val visionEncoder: VisionEncoder,
+    private val modelManager: ModelManager? = null,
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -150,9 +172,127 @@ class GoldenSelfTestRunner(
         )
     }
 
+    suspend fun runAudioGoldenTest(
+        tier: ModelTier,
+        audioBackbonePath: String?,
+        epMode: ExecutionProviderMode = ExecutionProviderMode.CPU,
+    ): GoldenSelfTestResult {
+        val expectedRaw = runCatching {
+            assets.open("golden/golden_expected.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrNull() ?: return GoldenSelfTestResult(
+            status = "SKIPPED",
+            detail = "assets/golden/golden_expected.json missing.",
+        )
+
+        val expected = runCatching {
+            json.decodeFromString(GoldenExpectedFile.serializer(), expectedRaw)
+        }.getOrElse { ex ->
+            return GoldenSelfTestResult(
+                status = "FAILED",
+                detail = "Failed to parse golden_expected.json: ${ex.message}",
+            )
+        }
+
+        val wavBytes = runCatching {
+            assets.open(expected.audio.assetPath).use { it.readBytes() }
+        }.getOrNull() ?: return GoldenSelfTestResult(
+            status = "FAILED",
+            detail = "Missing golden audio asset: ${expected.audio.assetPath}",
+        )
+
+        val decoded = runCatching { AudioFileDecoder.decodeWavBytes(wavBytes) }.getOrElse { ex ->
+            return GoldenSelfTestResult(
+                status = "FAILED",
+                detail = "Failed to decode ${expected.audio.assetPath}: ${ex.message}",
+            )
+        }
+
+        val windows = PerchAudioPreprocessor.preprocess(decoded.samples, decoded.sampleRateHz)
+        val firstWindow = windows.firstOrNull() ?: return GoldenSelfTestResult(
+            status = "FAILED",
+            detail = "Audio preprocessor produced 0 windows.",
+        )
+
+        val diffFirst = maxAbsDiff(firstWindow, expected.audio.perchWindowFirst32) ?: 0f
+        val midSlice = if (firstWindow.size >= 80032) {
+            firstWindow.copyOfRange(80000, 80032)
+        } else {
+            FloatArray(0)
+        }
+        val diffMid = maxAbsDiff(midSlice, expected.audio.perchWindowMid32) ?: 0f
+        val preDiff = maxOf(diffFirst, diffMid)
+
+        if (audioBackbonePath == null || modelManager == null) {
+            val ok = preDiff <= AUDIO_PREPROCESS_TOLERANCE
+            return GoldenSelfTestResult(
+                status = if (ok) "PASSED" else "FAILED",
+                detail = "Audio DSP verified (maxAbsDiff=${"%.6f".format(preDiff)}); Perch model not loaded so ORT check skipped.",
+                preprocessMaxAbsDiff = preDiff,
+            )
+        }
+
+        val tierExpected = expected.audio.tiers[tier.id] ?: return GoldenSelfTestResult(
+            status = "SKIPPED",
+            detail = "No audio golden expectation for tier=${tier.id}.",
+            preprocessMaxAbsDiff = preDiff,
+        )
+
+        val outputs = modelManager.withModel(
+            modelId = "golden_audio_${tier.id}",
+            tier = tier,
+            modelPath = audioBackbonePath,
+            epMode = epMode,
+        ) { session ->
+            val inputName = "inputs"
+            val requested = buildList {
+                if ("embedding" in session.outputNames) add("embedding")
+                if ("label" in session.outputNames) add("label")
+            }
+            session.runFloatTensorMulti(
+                inputName = inputName,
+                data = firstWindow,
+                shape = longArrayOf(1L, PerchAudioPreprocessor.PERCH_WINDOW_SAMPLES.toLong()),
+                outputNames = requested,
+            )
+        }
+
+        val emb = outputs["embedding"] ?: outputs.values.firstOrNull() ?: FloatArray(0)
+        val embMaxDiff = maxAbsDiff(emb, tierExpected.embeddingFirst16)
+        val embCosine = cosineFirstN(emb, tierExpected.embeddingFirst16)
+
+        var top1Matches: Boolean? = null
+        val logits = outputs["label"]
+        if (logits != null && tierExpected.top3PerchClassIndices.isNotEmpty()) {
+            var bestIdx = 0
+            var bestVal = Float.NEGATIVE_INFINITY
+            for (i in logits.indices) {
+                if (logits[i] > bestVal) {
+                    bestVal = logits[i]
+                    bestIdx = i
+                }
+            }
+            top1Matches = bestIdx == tierExpected.top3PerchClassIndices.first()
+        }
+
+        val passed = preDiff <= AUDIO_PREPROCESS_TOLERANCE &&
+            (embCosine == null || embCosine >= EMBEDDING_COSINE_MIN) &&
+            (top1Matches == null || top1Matches)
+
+        return GoldenSelfTestResult(
+            status = if (passed) "PASSED" else "FAILED",
+            detail = "audio tier=${tier.id} ep=$epMode preDiff=${"%.6f".format(preDiff)} " +
+                "embCos=${"%.5f".format(embCosine ?: 0f)} embDiff=${"%.5f".format(embMaxDiff ?: 0f)} top1Match=$top1Matches",
+            preprocessMaxAbsDiff = preDiff,
+            embeddingFirst16Cosine = embCosine,
+            embeddingMaxAbsDiff = embMaxDiff,
+            top1Matches = top1Matches,
+        )
+    }
+
     companion object {
         // Android Bitmap.createScaledBitmap (bilinear) vs PIL bicubic allows small pixel diff
         private const val PREPROCESS_TOLERANCE = 0.25f
+        private const val AUDIO_PREPROCESS_TOLERANCE = 1e-3f
         private const val EMBEDDING_COSINE_MIN = 0.96f
 
         fun maxAbsDiff(actual: FloatArray, expectedPrefix: List<Float>): Float? {

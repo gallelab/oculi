@@ -69,6 +69,11 @@ data class ThresholdsConfig(
         return tierMap[group.key] ?: tierMap["all"] ?: defaults
     }
 
+    fun audioThreshold(tier: ModelTier, group: TaxonGroup): GroupThreshold {
+        val tierMap = tiers[tier.id]?.audio ?: return defaults
+        return tierMap[group.key] ?: tierMap["all"] ?: defaults
+    }
+
     companion object {
         val DEFAULT = ThresholdsConfig()
     }

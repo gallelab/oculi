@@ -41,6 +41,17 @@ data class StressCycleEntry(
 )
 
 @Serializable
+data class AudioBenchmarkEntry(
+    val epMode: String,
+    val available: Boolean,
+    val loadTimeMs: Long = 0L,
+    val meanWindowInferenceMs: Double = 0.0,
+    val headLatencyMs: Double = 0.0,
+    val pssAfterLoad: MemoryPssSnapshot? = null,
+    val error: String? = null,
+)
+
+@Serializable
 data class DiagnosticsReport(
     val deviceModel: String,
     val abi: String,
@@ -51,6 +62,8 @@ data class DiagnosticsReport(
     val epBenchmarks: List<EpBenchmarkEntry> = emptyList(),
     val stressCycles: List<StressCycleEntry> = emptyList(),
     val goldenSelfTest: GoldenSelfTestResult? = null,
+    val audioBenchmark: AudioBenchmarkEntry? = null,
+    val audioGoldenSelfTest: GoldenSelfTestResult? = null,
 )
 
 class DiagnosticsRunner(
@@ -197,11 +210,91 @@ class DiagnosticsRunner(
         epMode = epMode,
     )
 
+    suspend fun runAudioGoldenSelfTest(
+        tier: ModelTier,
+        audioBackbonePath: String?,
+        epMode: ExecutionProviderMode = ExecutionProviderMode.CPU,
+    ): GoldenSelfTestResult = goldenSelfTestRunner.runAudioGoldenTest(
+        tier = tier,
+        audioBackbonePath = audioBackbonePath,
+        epMode = epMode,
+    )
+
+    suspend fun runAudioBenchmark(
+        tier: ModelTier,
+        audioBackbonePath: String?,
+        protopnetHead: ProtopnetHeadData?,
+        epMode: ExecutionProviderMode = ExecutionProviderMode.CPU,
+    ): AudioBenchmarkEntry {
+        if (audioBackbonePath == null) {
+            return AudioBenchmarkEntry(
+                epMode = epMode.name,
+                available = false,
+                error = "Perch audio model not downloaded yet.",
+            )
+        }
+        val dummyWindow = FloatArray(160_000) { i -> kotlin.math.sin(i * 0.05).toFloat() * 0.1f }
+        val shape = longArrayOf(1L, 160_000L)
+        return try {
+            var loadMs = 0L
+            val windowTimes = mutableListOf<Long>()
+            val headTimes = mutableListOf<Double>()
+            var pssSnap: MemoryPssSnapshot? = null
+            modelManager.withModel(
+                modelId = "diag_audio_${tier.id}_${epMode.name}",
+                tier = tier,
+                modelPath = audioBackbonePath,
+                epMode = epMode,
+            ) { session ->
+                loadMs = modelManager.state.value.lastLoadTimeMs
+                val requested = buildList {
+                    if ("embedding" in session.outputNames) add("embedding")
+                    if ("label" in session.outputNames) add("label")
+                }
+                // Warmup
+                val warm = session.runFloatTensorMulti("inputs", dummyWindow, shape, requested)
+                repeat(3) {
+                    var emb: FloatArray? = null
+                    windowTimes.add(
+                        measureTimeMillis {
+                            val out = session.runFloatTensorMulti("inputs", dummyWindow, shape, requested)
+                            emb = out["embedding"] ?: warm["embedding"]
+                        }
+                    )
+                    if (protopnetHead != null && emb != null) {
+                        val t0 = System.nanoTime()
+                        BinaryModelLoaders.computeProtopnetLogits(emb!!, protopnetHead)
+                        headTimes.add((System.nanoTime() - t0) / 1_000_000.0)
+                    }
+                }
+                pssSnap = capturePss()
+            }
+            AudioBenchmarkEntry(
+                epMode = epMode.name,
+                available = true,
+                loadTimeMs = loadMs,
+                meanWindowInferenceMs = windowTimes.average(),
+                headLatencyMs = if (headTimes.isNotEmpty()) headTimes.average() else 0.0,
+                pssAfterLoad = pssSnap,
+            )
+        } catch (ex: Exception) {
+            AudioBenchmarkEntry(
+                epMode = epMode.name,
+                available = false,
+                error = ex.message ?: "Audio benchmark failed",
+            )
+        } finally {
+            modelManager.unloadCurrent()
+        }
+    }
+
     fun buildReport(
         tier: ModelTier,
         epBenchmarks: List<EpBenchmarkEntry>,
         stressCycles: List<StressCycleEntry>,
         goldenSelfTest: GoldenSelfTestResult?,
+        audioBenchmark: AudioBenchmarkEntry? = null,
+        audioGoldenSelfTest: GoldenSelfTestResult? = null,
     ): DiagnosticsReport = DiagnosticsReport(
         deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
         abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown",
@@ -212,6 +305,8 @@ class DiagnosticsRunner(
         epBenchmarks = epBenchmarks,
         stressCycles = stressCycles,
         goldenSelfTest = goldenSelfTest,
+        audioBenchmark = audioBenchmark,
+        audioGoldenSelfTest = audioGoldenSelfTest,
     )
 
     fun toJson(report: DiagnosticsReport): String = json.encodeToString(report)

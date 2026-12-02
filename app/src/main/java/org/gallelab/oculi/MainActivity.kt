@@ -2,6 +2,7 @@ package org.gallelab.oculi
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -29,11 +30,19 @@ class MainActivity : ComponentActivity() {
                         statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
                         navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
                     )
+                    window.decorView.setBackgroundColor(Color.BLACK)
+                    window.attributes = window.attributes.apply {
+                        screenBrightness = 0.18f
+                    }
                 } else {
                     enableEdgeToEdge(
                         statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
                         navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
                     )
+                    window.decorView.setBackgroundColor(Color.parseColor("#FAF8F2"))
+                    window.attributes = window.attributes.apply {
+                        screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                    }
                 }
                 onDispose {}
             }

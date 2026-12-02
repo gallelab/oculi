@@ -48,6 +48,7 @@ import kotlinx.coroutines.withContext
 import org.gallelab.oculi.OculiApp
 import org.gallelab.oculi.R
 import org.gallelab.oculi.data.UserSettings
+import org.gallelab.oculi.ml.AudioBenchmarkEntry
 import org.gallelab.oculi.ml.EpBenchmarkEntry
 import org.gallelab.oculi.ml.ExecutionProviderMode
 import org.gallelab.oculi.ml.GoldenSelfTestResult
@@ -73,6 +74,8 @@ fun DiagnosticsScreen(
     var epBenchmarks by remember { mutableStateOf<List<EpBenchmarkEntry>>(emptyList()) }
     var stressCycles by remember { mutableStateOf<List<StressCycleEntry>>(emptyList()) }
     var goldenResult by remember { mutableStateOf<GoldenSelfTestResult?>(null) }
+    var audioBenchmark by remember { mutableStateOf<AudioBenchmarkEntry?>(null) }
+    var audioGoldenResult by remember { mutableStateOf<GoldenSelfTestResult?>(null) }
     var busyLabel by remember { mutableStateOf<String?>(null) }
 
     val totalRamMb = remember { app.diagnosticsRunner.deviceTotalRamMb() }
@@ -304,6 +307,75 @@ fun DiagnosticsScreen(
                 )
             }
 
+            Button(
+                onClick = {
+                    busyLabel = "Benchmark Audio (Perch 5s)..."
+                    scope.launch {
+                        val artifacts = withContext(Dispatchers.IO) {
+                            app.resolveAudioArtifacts(settings.selectedTier)
+                        }
+                        audioBenchmark = withContext(Dispatchers.Default) {
+                            app.diagnosticsRunner.runAudioBenchmark(
+                                tier = settings.selectedTier,
+                                audioBackbonePath = artifacts.backbonePath,
+                                protopnetHead = artifacts.protopnetHead,
+                                epMode = settings.preferredEp,
+                            )
+                        }
+                        pss = app.diagnosticsRunner.capturePss()
+                        busyLabel = null
+                    }
+                },
+                enabled = busyLabel == null,
+                shape = OculiRadii.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+            ) {
+                Text(
+                    text = "Benchmark Audio (Perch 5s + RAM)",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+
+            Button(
+                onClick = {
+                    busyLabel = "Audio Golden Self-Test..."
+                    scope.launch {
+                        val artifacts = withContext(Dispatchers.IO) {
+                            app.resolveAudioArtifacts(settings.selectedTier)
+                        }
+                        audioGoldenResult = withContext(Dispatchers.Default) {
+                            app.diagnosticsRunner.runAudioGoldenSelfTest(
+                                tier = settings.selectedTier,
+                                audioBackbonePath = artifacts.backbonePath,
+                                epMode = settings.preferredEp,
+                            )
+                        }
+                        pss = app.diagnosticsRunner.capturePss()
+                        busyLabel = null
+                    }
+                },
+                enabled = busyLabel == null,
+                shape = OculiRadii.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+            ) {
+                Text(
+                    text = "Audio Golden Self-Test",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+
             OutlinedButton(
                 onClick = {
                     val report = app.diagnosticsRunner.buildReport(
@@ -311,6 +383,8 @@ fun DiagnosticsScreen(
                         epBenchmarks = epBenchmarks,
                         stressCycles = stressCycles,
                         goldenSelfTest = goldenResult,
+                        audioBenchmark = audioBenchmark,
+                        audioGoldenSelfTest = audioGoldenResult,
                     )
                     val jsonText = app.diagnosticsRunner.toJson(report)
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -425,6 +499,65 @@ fun DiagnosticsScreen(
                     )
                     Text(
                         text = g.detail,
+                        style = OculiMonoStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        audioBenchmark?.let { ab ->
+            Surface(
+                shape = OculiRadii.Lg,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = if (isNight) 0.dp else 2.dp,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(OculiSpacing.GutterMd),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                ) {
+                    Text(
+                        text = "Audio Perch 5s (${ab.epMode})",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    val detail = if (ab.available) {
+                        "load=${ab.loadTimeMs}ms · window=${"%.1f".format(ab.meanWindowInferenceMs)}ms · " +
+                            "head=${"%.2f".format(ab.headLatencyMs)}ms · " +
+                            "pss=${"%.1f".format(ab.pssAfterLoad?.totalPssMb ?: 0.0)}MB"
+                    } else {
+                        ab.error ?: "Unavailable"
+                    }
+                    Text(
+                        text = detail,
+                        style = OculiMonoStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        audioGoldenResult?.let { ag ->
+            Surface(
+                shape = OculiRadii.Lg,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = if (isNight) 0.dp else 2.dp,
+                border = cardBorder,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(OculiSpacing.GutterMd),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                ) {
+                    Text(
+                        text = "Audio Golden Self-Test: ${ag.status}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = ag.detail,
                         style = OculiMonoStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
