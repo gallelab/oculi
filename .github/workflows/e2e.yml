@@ -64,11 +64,25 @@ jobs:
           retention-days: 14
 
       - name: Post E2E screenshots summary comment on PR
-        if: always() && github.event_name == 'pull_request'
+        if: always()
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
+            let prNumber = context.issue && context.issue.number ? context.issue.number : null;
+            if (!prNumber) {
+              const { data: prs } = await github.rest.pulls.list({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                head: `${context.repo.owner}:${context.ref.replace('refs/heads/', '')}`,
+                state: 'open',
+              });
+              if (prs.length > 0) prNumber = prs[0].number;
+            }
+            if (!prNumber) {
+              console.log('No open PR found for ref', context.ref);
+              return;
+            }
             const dir = 'e2e_screenshots';
             const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.png')).sort() : [];
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
@@ -89,6 +103,6 @@ jobs:
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.issue.number,
+              issue_number: prNumber,
               body,
             });

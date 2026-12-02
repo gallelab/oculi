@@ -144,30 +144,26 @@ fun OfflineMapScreen(
                 }
             }
 
-            // Persistent Top-Bar Offline Pill
+            // Persistent Top-Bar Offline Pill & OSM attribution
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(OculiSpacing.GutterMd),
             ) {
+                Surface(
+                    shape = OculiRadii.Pill,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    modifier = Modifier.align(Alignment.TopStart),
+                ) {
+                    Text(
+                        text = "© OpenStreetMap contributors",
+                        style = OculiMonoStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
                 OfflinePill(modifier = Modifier.align(Alignment.TopEnd))
-            }
-
-            // Permanent OpenStreetMap attribution overlay (BottomEnd so it never overlaps MapLibre logo in BottomStart)
-            Surface(
-                shape = OculiRadii.Pill,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(OculiSpacing.GutterSm),
-            ) {
-                Text(
-                    text = "© OpenStreetMap contributors",
-                    style = OculiMonoStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                )
             }
         }
 
@@ -190,7 +186,12 @@ fun OfflineMapScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = OculiSpacing.GutterSm),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         Text(
                             text = stringResource(R.string.map_offline_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

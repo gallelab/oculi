@@ -377,17 +377,41 @@ class OculiE2ETest {
 
     private fun selectFirstMediaItemInSystemPicker(nameHint: String) {
         device.waitForIdle(2000)
+        val pickerPkg = java.util.regex.Pattern.compile(".*(media|photopicker|documentsui).*")
+        device.wait(Until.hasObject(By.pkg(pickerPkg)), 5000)
+
         val byName = device.findObject(By.textContains(nameHint))
         if (byName != null) {
             byName.click()
-            return
+        } else {
+            val thumb = device.wait(
+                Until.findObject(By.pkg(pickerPkg).descContains("Photo")),
+                4000,
+            ) ?: device.wait(
+                Until.findObject(By.pkg(pickerPkg).clazz("android.widget.ImageView").clickable(true)),
+                3000,
+            ) ?: device.wait(
+                Until.findObject(By.pkg(pickerPkg).clickable(true).descContains("taken")),
+                2000,
+            ) ?: device.findObjects(By.pkg(pickerPkg).clazz("android.widget.ImageView"))
+                .firstOrNull { it.visibleBounds.width() > 150 && it.visibleBounds.height() > 150 }
+            thumb?.click()
         }
-        val thumb = device.wait(
-            Until.findObject(By.pkg("com.google.android.providers.media.module").clazz("android.widget.ImageView")),
-            5000,
-        ) ?: device.wait(Until.findObject(By.descContains("Photo")), 3000)
-        thumb?.click()
-        Thread.sleep(1000)
+
+        // Handle optional "Add" / "Done" button in Photo Picker if it didn't auto-return
+        if (!device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 3000)) {
+            val confirmBtn = device.findObject(By.pkg(pickerPkg).textContains("Add"))
+                ?: device.findObject(By.pkg(pickerPkg).textContains("Done"))
+                ?: device.findObject(By.pkg(pickerPkg).textContains("Select"))
+            confirmBtn?.click()
+        }
+
+        if (!device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 10_000)) {
+            captureScreenshot("debug_picker_stuck.png")
+            device.pressBack()
+            device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 5000)
+        }
+        composeRule.waitForIdle()
     }
 
     private fun selectFileInDocumentsUi(filename: String) {
@@ -395,18 +419,24 @@ class OculiE2ETest {
         val direct = device.wait(Until.findObject(By.textContains(filename)), 4000)
         if (direct != null) {
             direct.click()
-            return
+        } else {
+            val searchBtn = device.findObject(By.descContains("Search"))
+                ?: device.findObject(By.res("com.google.android.documentsui:id/option_menu_search"))
+            if (searchBtn != null) {
+                searchBtn.click()
+                val edit = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 2000)
+                edit?.text = filename
+                device.pressEnter()
+                val hit = device.wait(Until.findObject(By.textContains(filename)), 4000)
+                hit?.click()
+            }
         }
-        val searchBtn = device.findObject(By.descContains("Search"))
-            ?: device.findObject(By.res("com.google.android.documentsui:id/option_menu_search"))
-        if (searchBtn != null) {
-            searchBtn.click()
-            val edit = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 2000)
-            edit?.text = filename
-            device.pressEnter()
-            val hit = device.wait(Until.findObject(By.textContains(filename)), 4000)
-            hit?.click()
+        if (!device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 10_000)) {
+            captureScreenshot("debug_documentsui_stuck.png")
+            device.pressBack()
+            device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 5000)
         }
+        composeRule.waitForIdle()
     }
 
     private fun captureScreenshot(name: String): File {
