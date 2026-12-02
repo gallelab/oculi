@@ -129,10 +129,10 @@ class OculiE2ETest {
             }
             captureScreenshot("01b_core_pack_downloading.png")
             // Wait up to 6 minutes for real Hugging Face Core Pack download (252 MB)
-            composeRule.waitUntil(timeoutMillis = 360_000L) {
-                composeRule.onAllNodesWithText(sPackReady, substring = true, ignoreCase = true)
-                    .fetchSemanticsNodes().isNotEmpty()
-            }
+            // Use UIAutomator here so we don't contend with Compose SnapshotStateObserver while WorkManager updates progress.
+            val packReady = device.wait(Until.hasObject(By.textContains(sPackReady)), 360_000L)
+            assertTrue("Core Pack did not reach '$sPackReady' within 6 minutes", packReady)
+            composeRule.waitForIdle()
             captureScreenshot("01c_core_pack_ready.png")
             composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
             composeRule.waitForIdle()
