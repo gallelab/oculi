@@ -16,10 +16,17 @@ rm -rf e2e_screenshots_tmp
 if [ "$E2E_EXIT" -eq 0 ]; then
   echo "=== Running E2E pass 2 with locale es-CO ==="
   adb shell "rm -rf /data/local/tmp/oculi_e2e && mkdir -p /data/local/tmp/oculi_e2e" || true
+  adb shell "rm -f /sdcard/Download/barranquero_test* /sdcard/Pictures/guayacan_e2e*" || true
   adb shell "svc wifi enable && svc data enable && cmd connectivity airplane-mode disable" || true
+  gradle --no-daemon installDebug installDebugAndroidTest -Poculi.abiFilters=x86_64 || E2E_EXIT=$?
+  adb shell "pm grant org.gallelab.oculi android.permission.CAMERA || true"
   adb shell "cmd locale set-app-locales org.gallelab.oculi --locales es-CO" || true
   sleep 2
-  gradle --no-daemon connectedDebugAndroidTest -Poculi.abiFilters=x86_64 || E2E_EXIT=$?
+  INST_OUT=$(adb shell am instrument -w -r -e class org.gallelab.oculi.OculiE2ETest org.gallelab.oculi.test/androidx.test.runner.AndroidJUnitRunner 2>&1)
+  echo "$INST_OUT"
+  if ! echo "$INST_OUT" | grep -q "OK (1 test)"; then
+    E2E_EXIT=1
+  fi
   mkdir -p e2e_screenshots/es-CO
   adb pull /data/local/tmp/oculi_e2e e2e_screenshots_es_tmp && mv e2e_screenshots_es_tmp/* e2e_screenshots/es-CO/ || true
   rm -rf e2e_screenshots_es_tmp

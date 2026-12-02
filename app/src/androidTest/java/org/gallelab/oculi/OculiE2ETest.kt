@@ -316,7 +316,15 @@ class OculiE2ETest {
 
         composeRule.onNodeWithText(sNavIdentify, substring = false).performClick()
         composeRule.waitForIdle()
-        Thread.sleep(500)
+        val backToCamDesc = ctx.getString(R.string.photo_back_to_camera)
+        val backCamNodes = composeRule.onAllNodes(
+            hasContentDescription(backToCamDesc, ignoreCase = true) or hasContentDescription(sBack, ignoreCase = true),
+        )
+        if (backCamNodes.fetchSemanticsNodes().isNotEmpty()) {
+            backCamNodes.onFirst().performClick()
+            composeRule.waitForIdle()
+        }
+        Thread.sleep(700)
         assertNightScreenshot("10_night_identify.png")
 
         composeRule.onNodeWithText(sNavMap, substring = false).performClick()
