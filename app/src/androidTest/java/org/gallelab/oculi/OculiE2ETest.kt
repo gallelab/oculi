@@ -262,9 +262,13 @@ class OculiE2ETest {
         // =====================================================================
         composeRule.onNodeWithText(sNavSettings, substring = false).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Identificador de audio (Perch)", substring = true).performClick()
+        composeRule.onNodeWithText("Identificador de audio (Perch)", substring = true)
+            .performScrollTo()
+            .performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Importar audio", substring = true).performClick()
+        composeRule.onNodeWithText("Importar audio", substring = true)
+            .performScrollTo()
+            .performClick()
         selectFileInDocumentsUi("barranquero_test.wav")
         composeRule.waitUntil(timeoutMillis = 60_000L) {
             composeRule.onAllNodesWithText("Momotus aequatorialis", substring = true, ignoreCase = true)
