@@ -448,27 +448,22 @@ class OculiE2ETest {
 
     private fun selectFileInDocumentsUi(filename: String) {
         device.waitForIdle(2000)
-        val direct = device.wait(Until.findObject(By.textContains(filename)), 3000)
-        if (direct != null) {
-            direct.click()
-        } else {
-            val searchBtn = device.findObject(By.descContains("Search"))
-                ?: device.findObject(By.res("com.google.android.documentsui:id/option_menu_search"))
-            if (searchBtn != null) {
-                searchBtn.click()
-                Thread.sleep(800)
-                val edit = device.wait(Until.findObject(By.focused(true)), 2000)
-                    ?: device.findObject(By.res("com.google.android.documentsui:id/search_src_text"))
-                if (edit != null) {
-                    edit.text = filename
-                } else {
-                    device.executeShellCommand("input text $filename")
-                }
-                device.pressEnter()
-                val hit = device.wait(Until.findObject(By.textContains(filename)), 5000)
-                hit?.click()
-            }
+        var target = device.wait(Until.findObject(By.res("android:id/title").textContains(filename)), 3000)
+        if (target == null) {
+            val rootsBtn = device.findObject(By.descContains("Show roots"))
+                ?: device.findObject(By.descContains("navigation"))
+                ?: device.findObject(By.clazz("android.widget.ImageButton"))
+            rootsBtn?.click()
+            Thread.sleep(1000)
+            val downloads = device.wait(Until.findObject(By.text("Downloads")), 3000)
+                ?: device.findObject(By.textContains("Download"))
+                ?: device.findObject(By.text("Audio"))
+            downloads?.click()
+            Thread.sleep(1500)
+            target = device.wait(Until.findObject(By.res("android:id/title").textContains(filename)), 5000)
+                ?: device.findObject(By.textContains(filename))
         }
+        target?.click()
         if (!device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 10_000)) {
             captureScreenshot("debug_documentsui_stuck.png")
             device.pressBack()
