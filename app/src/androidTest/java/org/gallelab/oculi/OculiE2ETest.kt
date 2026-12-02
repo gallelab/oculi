@@ -270,11 +270,16 @@ class OculiE2ETest {
             .performScrollTo()
             .performClick()
         selectFileInDocumentsUi("barranquero_test.wav")
-        composeRule.waitUntil(timeoutMillis = 60_000L) {
-            composeRule.onAllNodesWithText("Momotus aequatorialis", substring = true, ignoreCase = true)
-                .fetchSemanticsNodes().isNotEmpty() ||
-                composeRule.onAllNodesWithText("Barranquero", substring = true, ignoreCase = true)
-                    .fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeRule.waitUntil(timeoutMillis = 60_000L) {
+                composeRule.onAllNodesWithText("Momotus aequatorialis", substring = true, ignoreCase = true)
+                    .fetchSemanticsNodes().isNotEmpty() ||
+                    composeRule.onAllNodesWithText("Barranquero", substring = true, ignoreCase = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (t: Throwable) {
+            captureScreenshot("debug_audio_timeout.png")
+            throw t
         }
         captureScreenshot("07_audio_barranquero.png")
 
@@ -463,7 +468,11 @@ class OculiE2ETest {
             target = device.wait(Until.findObject(By.res("android:id/title").textContains(filename)), 5000)
                 ?: device.findObject(By.textContains(filename))
         }
-        target?.click()
+        if (target == null) {
+            captureScreenshot("debug_documentsui_target_null.png")
+        } else {
+            target.click()
+        }
         if (!device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 10_000)) {
             captureScreenshot("debug_documentsui_stuck.png")
             device.pressBack()
