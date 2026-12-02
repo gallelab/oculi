@@ -448,7 +448,7 @@ class OculiE2ETest {
 
     private fun selectFileInDocumentsUi(filename: String) {
         device.waitForIdle(2000)
-        val direct = device.wait(Until.findObject(By.textContains(filename)), 4000)
+        val direct = device.wait(Until.findObject(By.textContains(filename)), 3000)
         if (direct != null) {
             direct.click()
         } else {
@@ -456,10 +456,16 @@ class OculiE2ETest {
                 ?: device.findObject(By.res("com.google.android.documentsui:id/option_menu_search"))
             if (searchBtn != null) {
                 searchBtn.click()
-                val edit = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 2000)
-                edit?.text = filename
+                Thread.sleep(800)
+                val edit = device.wait(Until.findObject(By.focused(true)), 2000)
+                    ?: device.findObject(By.res("com.google.android.documentsui:id/search_src_text"))
+                if (edit != null) {
+                    edit.text = filename
+                } else {
+                    device.executeShellCommand("input text $filename")
+                }
                 device.pressEnter()
-                val hit = device.wait(Until.findObject(By.textContains(filename)), 4000)
+                val hit = device.wait(Until.findObject(By.textContains(filename)), 5000)
                 hit?.click()
             }
         }
