@@ -823,6 +823,8 @@ class OculiE2ETest {
         val app = ctx.applicationContext as OculiApp
         val sAbout = ctx.getString(R.string.settings_about_title)
         val sCredits = ctx.getString(R.string.about_tab_credits)
+        val sAudioCredits = ctx.getString(R.string.about_tab_audio_credits)
+        val sNcNotice = ctx.getString(R.string.about_nc_audio_notice)
 
         // Unload active session and trigger async vision prewarm while interacting with UI
         kotlinx.coroutines.runBlocking {
@@ -851,7 +853,9 @@ class OculiE2ETest {
             .performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("BioCAP", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(sNcNotice, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("BioCAP", substring = true).assertExists()
+        composeRule.onNodeWithText(sAudioCredits, substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(sCredits, substring = true).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Pitangus sulphuratus", substring = true).assertIsDisplayed()
