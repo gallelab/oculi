@@ -712,6 +712,25 @@ class OculiE2ETest {
         try {
             kotlinx.coroutines.runBlocking {
                 app.modelManager.withModel(
+                    modelId = "protopnet_parity_cpu",
+                    tier = org.gallelab.oculi.download.ModelTier.BASIC,
+                    modelPath = onnxFile.absolutePath,
+                    epMode = org.gallelab.oculi.ml.ExecutionProviderMode.CPU,
+                ) { cpuHandle ->
+                    val logitsCpu = cpuHandle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()))["logits"]
+                        ?: error("Missing 'logits' output from protopnet_parity_cpu")
+                    var maxCpuDiff = 0f
+                    for (i in logitsKt.indices) {
+                        val d = kotlin.math.abs(logitsKt[i] - logitsCpu[i])
+                        if (d > maxCpuDiff) maxCpuDiff = d
+                    }
+                    Log.i(
+                        "OculiProtopnetParity",
+                        "CPU|max_abs_diff=$maxCpuDiff|kt0=${logitsKt[0]}|cpu0=${logitsCpu[0]}|kt1=${logitsKt[1]}|cpu1=${logitsCpu[1]}",
+                    )
+                }
+
+                app.modelManager.withModel(
                     modelId = "protopnet_parity",
                     tier = org.gallelab.oculi.download.ModelTier.BASIC,
                     modelPath = onnxFile.absolutePath,
@@ -732,7 +751,7 @@ class OculiE2ETest {
                     }
                     Log.i(
                         "OculiProtopnetParity",
-                        "classes=${head.numClasses}|protos=${head.numPrototypes}|kotlin_ms=$ktMs|onnx_xnnpack_ms=$ortMs|max_abs_diff=$maxDiff|kt0=${logitsKt[0]}|ort0=${logitsOrt[0]}|kt1=${logitsKt[1]}|ort1=${logitsOrt[1]}",
+                        "XNNPACK|classes=${head.numClasses}|protos=${head.numPrototypes}|kotlin_ms=$ktMs|onnx_xnnpack_ms=$ortMs|max_abs_diff=$maxDiff|kt0=${logitsKt[0]}|ort0=${logitsOrt[0]}|kt1=${logitsKt[1]}|ort1=${logitsOrt[1]}",
                     )
                     assertTrue(
                         "ProtoPNet ONNX parity error too high: max_abs_diff=$maxDiff >= 1e-3 (kt0=${logitsKt[0]}, ort0=${logitsOrt[0]})",
