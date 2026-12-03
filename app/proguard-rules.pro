@@ -51,6 +51,10 @@
 -keep class androidx.tracing.** { *; }
 -keep class androidx.test.** { *; }
 -keep class androidx.compose.ui.test.** { *; }
+-keep class androidx.compose.ui.platform.** { *; }
+-keep class androidx.compose.ui.node.** { *; }
+-keep class androidx.compose.ui.unit.** { *; }
+-keep class androidx.compose.runtime.** { *; }
 -keep class kotlin.** { *; }
 -keep class kotlinx.coroutines.** { *; }
 -keep class androidx.compose.ui.semantics.** { *; }
