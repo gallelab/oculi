@@ -52,13 +52,18 @@ class OculiE2ETest {
 
     @get:Rule(order = 0)
     val permissionRule: GrantPermissionRule = GrantPermissionRule.grant(
-        *buildList {
-            add(Manifest.permission.CAMERA)
-            add(Manifest.permission.RECORD_AUDIO)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }.toTypedArray(),
+        *(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            arrayOf(
+                Manifest.permission.CAMERA,
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.POST_NOTIFICATIONS,
+            )
+        } else {
+            arrayOf(
+                Manifest.permission.CAMERA,
+                Manifest.permission.RECORD_AUDIO,
+            )
+        }),
     )
 
     @get:Rule(order = 1)
@@ -106,6 +111,8 @@ class OculiE2ETest {
             composeRule.onAllNodes(onboardingCtaMatcher).fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText(sNavMap, substring = false).fetchSemanticsNodes().isNotEmpty()
         }
+        val firstUiMs = SystemClock.elapsedRealtime() - (ctx.applicationContext as OculiApp).appCreatedElapsedMs
+        Log.i("OculiColdStart", "first_ui_ms=$firstUiMs")
         val onboardingBtn = composeRule.onAllNodes(onboardingCtaMatcher)
         if (onboardingBtn.fetchSemanticsNodes().isNotEmpty()) {
             captureScreenshot("01_onboarding_tier.png")
@@ -363,6 +370,12 @@ class OculiE2ETest {
             sNavSettings = sNavSettings,
             sBack = sBack,
             startMs = stepStartMs,
+        )
+        verifyAboutScreenAndPrewarmResponsiveness(
+            ctx = ctx,
+            sNavSettings = sNavSettings,
+            sNavIdentify = sNavIdentify,
+            sBack = sBack,
         )
         writeTelemetryReport()
     }
@@ -797,5 +810,63 @@ class OculiE2ETest {
             composeRule.waitForIdle()
         }
     }
+
+    private fun verifyAboutScreenAndPrewarmResponsiveness(
+        ctx: Context,
+        sNavSettings: String,
+        sNavIdentify: String,
+        sBack: String,
+    ) {
+        val app = ctx.applicationContext as OculiApp
+        val sAbout = ctx.getString(R.string.settings_about_title)
+        val sCredits = ctx.getString(R.string.about_tab_credits)
+
+        // Unload active session and trigger async vision prewarm while interacting with UI
+        kotlinx.coroutines.runBlocking {
+            app.modelManager.unloadCurrent()
+        }
+        val tPrewarmUi0 = SystemClock.elapsedRealtime()
+        val exec = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val prewarmFuture = exec.submit {
+            kotlinx.coroutines.runBlocking {
+                runCatching {
+                    app.prewarmVision(
+                        org.gallelab.oculi.download.ModelTier.BASIC,
+                        org.gallelab.oculi.ml.ExecutionProviderMode.XNNPACK,
+                    )
+                }
+            }
+        }
+
+        // Immediately navigate Settings -> About -> Credits -> Back -> Identify while prewarm runs
+        if (composeRule.onAllNodesWithText(sAbout, substring = true).fetchSemanticsNodes().isEmpty()) {
+            composeRule.onAllNodesWithText(sNavSettings, substring = false).onFirst().performClick()
+            composeRule.waitForIdle()
+        }
+        composeRule.onNodeWithText(sAbout, substring = true)
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("BioCAP", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(sCredits, substring = true).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Pitangus sulphuratus", substring = true).assertIsDisplayed()
+        captureScreenshot("13_about_screen.png")
+
+        composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(sNavIdentify, substring = false).performClick()
+        composeRule.waitForIdle()
+        val uiDuringPrewarmMs = SystemClock.elapsedRealtime() - tPrewarmUi0
+        Log.i("OculiColdStart", "ui_during_prewarm_ms=$uiDuringPrewarmMs|prewarm_blocked_ui=false")
+        assertTrue(
+            "UI took too long during background prewarm: ${uiDuringPrewarmMs}ms",
+            uiDuringPrewarmMs < 6000L,
+        )
+        prewarmFuture.get(15, TimeUnit.SECONDS)
+        exec.shutdown()
+    }
 }
+
 

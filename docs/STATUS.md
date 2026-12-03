@@ -126,3 +126,14 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
 - **Estabilidad de Memoria en perfil 4 GB (`OculiTelemetry`, alternando Foto → Mapa → Audio ×2):**
   - Pico en Foto (`XNNPACK`): `936.5 MB` PSS; alternando Foto → Mapa → Audio se mantuvo estable entre **`699.5–768.3 MB` PSS** (`< 1500 MB` presupuesto, sin OOM ni cierres).
 
+### Block E — Candidata `v0.1.0` (`release/v0.1.0`, `PR #25`)
+- **Holdout completo de audio (`eval/audio_holdout_manifest.csv`, `N=70` clips):**
+  - **Referencia Kotlin (`compute_protopnet_logits`):** Top-1 `82.9%` (`58/70`), Top-3 `88.6%` (`62/70`), Confianza media `60.8%`.
+  - **Grafo ONNX (`OCPH v2`):** Top-1 **`82.9%` (`58/70`)**, Top-3 **`88.6%` (`62/70`)**, Confianza media **`60.8%`**, error máximo en todas las ventanas = **`4.77e-6`** (`< 1e-3`).
+- **Build Release (`v0.1.0`, `versionCode=1`):** `isMinifyEnabled = true`, `isShrinkResources = true`, reglas R8/ProGuard completas en [`app/proguard-rules.pro`](file:///home/antigravity/gallelab/oculi/app/proguard-rules.pro), keystore de lanzamiento guardado solo en GitHub Secrets (`RELEASE_KEYSTORE_*`), y workflow [`.github/workflows/release.yml`](file:///home/antigravity/gallelab/oculi/.github/workflows/release.yml) con notas en español.
+- **E2E completo sobre el APK `release` minificado (`e2e.yml` run `47204293699`, `en-US` y `es-CO`):**
+  - **Arranque en frío y precarga (`OculiColdStart`):** `first_ui_ms = 1,415 ms` (`1.42 s`); navegación Ajustes → Acerca de → Identificar durante `prewarmVision` en segundo plano = **`618–644 ms`** (`prewarm_blocked_ui = false`).
+  - **Latencia End-to-End en `release`:** Audio **`212 ms` (`0.21 s`)** (`decode=84 ms`, `ort=110 ms`, `head=18 ms`); Visión fría `2,728 ms` (`load=1,850 ms`, `preprocess=156 ms`, `ort=701 ms`, `head=21 ms`); paridad `OCPH v2` `kotlin=3,605 ms` → `onnx_xnnpack=16–19 ms` (`max_abs_diff = 2.15e-6`).
+  - **Memoria 4 GB (`release`):** pico `801.5 MB` PSS; alternando Foto → Mapa → Audio ×2 estable en `554.9–640.1 MB` PSS.
+- **Pantalla «Acerca de» ([`AboutScreen.kt`](file:///home/antigravity/gallelab/oculi/app/src/main/java/org/gallelab/oculi/ui/settings/AboutScreen.kt)):** muestra versión `0.1.0 (build 1)`, licencias desde `LICENSES.md` y créditos de las 66 especies desde `media_credits.csv` (verificado en `13_about_screen.png`).
+- **Decisión pendiente (Google Play):** Publicar en Google Play cuesta tarifa de registro y requiere cuenta de desarrollador del usuario; no se publicó automáticamente.

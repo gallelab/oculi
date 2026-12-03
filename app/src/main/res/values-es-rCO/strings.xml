@@ -184,4 +184,8 @@
     <string name="qa_ask_cta">Preguntar</string>
     <string name="qa_mic_listening">Escuchando pregunta…</string>
     <string name="tts_install_voice">Instalar voz español</string>
+    <string name="settings_about_title">Acerca de</string>
+    <string name="settings_about_subtitle">Versión, créditos de fotos/audios y licencias</string>
+    <string name="about_tab_licenses">Licencias</string>
+    <string name="about_tab_credits">Créditos</string>
 </resources>

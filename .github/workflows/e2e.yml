@@ -38,8 +38,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build Debug & AndroidTest APKs (x86_64)
-        run: gradle --no-daemon assembleDebug assembleDebugAndroidTest -Poculi.abiFilters=x86_64
+      - name: Build Minified Release & AndroidTest APKs (x86_64)
+        run: gradle --no-daemon assembleRelease assembleReleaseAndroidTest -Poculi.abiFilters=x86_64 -Poculi.testBuildType=release
 
       - name: Run E2E tests on Android Emulator (API 34, x86_64, 4 GB RAM)
         uses: reactivecircus/android-emulator-runner@v2

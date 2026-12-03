@@ -1,0 +1,98 @@
+name: Release APK (v0.1.0)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build Signed Release APK & Publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle (pinned)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Decode release keystore from GitHub Secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "ERROR: RELEASE_KEYSTORE_BASE64 secret is empty" >&2
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 --decode > /tmp/oculi-release.jks
+
+      - name: Build signed Release APK (arm64-v8a, R8 minify + shrinkResources)
+        env:
+          OCULI_RELEASE_KEYSTORE_PATH: /tmp/oculi-release.jks
+          OCULI_RELEASE_KEYSTORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          OCULI_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          OCULI_RELEASE_KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          gradle --no-daemon assembleRelease -Poculi.abiFilters=arm64-v8a
+
+      - name: Verify APK signature and 16 KB page alignment
+        run: |
+          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          echo "Release APK: $APK ($(stat -c%s "$APK") bytes)"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK" >/dev/null
+          echo "16 KB zipalign & signature OK"
+          cp "$APK" "/tmp/oculi-${{ github.event.inputs.tag || github.ref_name }}-arm64-v8a-release.apk"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          APK="/tmp/oculi-${TAG}-arm64-v8a-release.apk"
+          NOTES_FILE="/tmp/release_notes.md"
+          cat <<'EOF' > "$NOTES_FILE"
+          ## Oculi — Guía de campo offline (Valle del Cauca / Km 18)
+
+          Versión candidata **${TAG}** compilada en modo `release` con R8/minify, `shrinkResources`, firma de lanzamiento y arquitectura `arm64-v8a` alineada a 16 KB.
+
+          ### Qué incluye
+          - **Identificación visual offline (66/66 especies):** BioCAP (BASIC) y BioCLIP 2 (PRO) con cabezas calibradas (`93.0%` Top-1 en holdout independiente).
+          - **Identificación acústica offline (`0.47 s` end-to-end):** Perch 2.0 headless + cabeza ProtoPNet `OCPH v2` en ONNX/XNNPACK + sondas locales.
+          - **Mapa vectorial offline del Km 18 / Farallones de Cali:** MapLibre con teselas PMTiles locales y pines de avistamientos.
+          - **Fichas ecológicas y Q&A offline:** 66 especies del Valle del Cauca con exportación a eBird CSV y Darwin Core.
+          - **Modo Noche Rojo OLED:** Tema rojo completo en toda la app, cámara, audio y mapa.
+          - **Acerca de:** Versión, créditos de fotos/audios y licencias abiertas (`LICENSES.md` + `media_credits.csv`).
+
+          ### Nota
+          - En el primer arranque con Wi-Fi descarga el Core Pack (~252 MB) desde Hugging Face (`Juangalle/oculi-models`). Después funciona 100% sin conexión.
+          EOF
+          sed -i "s/\${TAG}/$TAG/g" "$NOTES_FILE"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$TAG" "$APK" --title "Oculi $TAG" --notes-file "$NOTES_FILE"
+          fi
+
+      - name: Clean up keystore
+        if: always()
+        run: rm -f /tmp/oculi-release.jks

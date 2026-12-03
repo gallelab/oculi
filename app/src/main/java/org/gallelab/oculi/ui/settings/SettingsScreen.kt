@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NightsStay
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.gallelab.oculi.BuildConfig
 import org.gallelab.oculi.R
 import org.gallelab.oculi.data.UserSettings
 import org.gallelab.oculi.ui.components.OfflinePill
@@ -51,6 +53,7 @@ fun SettingsScreen(
     onOpenMapPreview: () -> Unit,
     onOpenListeningPreview: () -> Unit,
     onOpenNightAudioPreview: () -> Unit,
+    onOpenAbout: () -> Unit = {},
 ) {
     val isNight = OculiTheme.colors.isNightMode
     val cardBorder = if (isNight) BorderStroke(1.dp, OculiTheme.colors.nightBorder) else null
@@ -219,6 +222,14 @@ fun SettingsScreen(
                 )
             }
         }
+
+        SettingsNavRow(
+            icon = Icons.Filled.Info,
+            title = stringResource(R.string.settings_about_title),
+            subtitle = "${stringResource(R.string.settings_about_subtitle)} · v${BuildConfig.VERSION_NAME}",
+            onClick = onOpenAbout,
+            border = cardBorder,
+        )
     }
 }
 

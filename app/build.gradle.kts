@@ -23,6 +23,14 @@ abstract class SyncOculiDataAssetsTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val checklistFile: RegularFileProperty
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val licensesFile: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val mediaCreditsFile: RegularFileProperty
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val speciesDir: DirectoryProperty
@@ -37,6 +45,8 @@ abstract class SyncOculiDataAssetsTask : DefaultTask() {
         outRoot.mkdirs()
 
         checklistFile.get().asFile.copyTo(File(outRoot, "checklist_valle.csv"), overwrite = true)
+        licensesFile.get().asFile.copyTo(File(outRoot, "LICENSES.md"), overwrite = true)
+        mediaCreditsFile.get().asFile.copyTo(File(outRoot, "media_credits.csv"), overwrite = true)
 
         val outSpecies = File(outRoot, "species").apply { mkdirs() }
         speciesDir.get().asFile.listFiles { file ->
@@ -50,13 +60,14 @@ abstract class SyncOculiDataAssetsTask : DefaultTask() {
 android {
     namespace = "org.gallelab.oculi"
     compileSdk = 35
+    testBuildType = providers.gradleProperty("oculi.testBuildType").orElse("debug").get()
 
     defaultConfig {
         applicationId = "org.gallelab.oculi"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-slice1"
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -78,6 +89,15 @@ android {
                 keyPassword = System.getenv("OCULI_DEBUG_KEY_PASS") ?: "oculi-debug-pass"
             }
         }
+        create("release") {
+            val keystorePath = System.getenv("OCULI_RELEASE_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank() && File(keystorePath).exists()) {
+                storeFile = File(keystorePath)
+                storePassword = System.getenv("OCULI_RELEASE_KEYSTORE_PASS")
+                keyAlias = System.getenv("OCULI_RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("OCULI_RELEASE_KEY_PASS")
+            }
+        }
     }
 
     buildTypes {
@@ -87,10 +107,13 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            val relSigning = signingConfigs.getByName("release")
+            signingConfig = if (relSigning.storeFile != null) relSigning else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            testProguardFiles("proguard-rules.pro")
         }
     }
 
@@ -138,6 +161,8 @@ androidComponents {
         val taskName = "syncOculiDataAssets${variant.name.replaceFirstChar { it.uppercase() }}"
         val syncTask = tasks.register<SyncOculiDataAssetsTask>(taskName) {
             checklistFile.set(rootProject.layout.projectDirectory.file("data/checklist_valle.csv"))
+            licensesFile.set(rootProject.layout.projectDirectory.file("LICENSES.md"))
+            mediaCreditsFile.set(rootProject.layout.projectDirectory.file("data/media_credits.csv"))
             speciesDir.set(rootProject.layout.projectDirectory.dir("data/species"))
             outputDir.set(layout.buildDirectory.dir("generated/assets/oculiData/${variant.name}"))
         }
