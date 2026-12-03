@@ -155,4 +155,34 @@ class BinaryModelLoadersTest {
         assertTrue(meta.entries[0].soundSupported)
         assertFalse(meta.entries[1].soundSupported)
     }
+
+    @Test
+    fun protopnetOnnxBuilder_encodesValidGraphProto() {
+        val head = ProtopnetHeadData(
+            numClasses = 2,
+            numPrototypes = 2,
+            dim = 4,
+            l2NormEps = 1e-6f,
+            protoWeights = floatArrayOf(2f, 0.5f, 1f, 1f),
+            bias = floatArrayOf(0.5f, -0.5f),
+            prototypes = floatArrayOf(
+                1f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                0f, 0f, 0f, 1f,
+            ),
+            originalPerchIndices = shortArrayOf(10, 20),
+            isNonAnimalEvent = booleanArrayOf(false, true),
+        )
+        val onnx = ProtopnetOnnxBuilder.buildToBytes(head)
+        assertTrue(onnx.size > 100)
+        val ascii = String(onnx, Charsets.ISO_8859_1)
+        assertTrue(ascii.contains("oculi"))
+        assertTrue(ascii.contains("ocph_v2"))
+        assertTrue(ascii.contains("MatMul"))
+        assertTrue(ascii.contains("ReduceMax"))
+        assertTrue(ascii.contains("ReduceSum"))
+        assertTrue(ascii.contains("prototypes_t"))
+    }
 }
+

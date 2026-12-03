@@ -313,6 +313,7 @@ class OculiE2ETest {
         }
         assertNoMidWordWraps("SoundIdScreen_detected")
         captureScreenshot("07_audio_barranquero.png")
+        verifyProtopnetOnnxParity(ctx)
         stepStartMs = recordTelemetry("audio_id_barranquero", stepStartMs)
 
         // =====================================================================
@@ -350,7 +351,18 @@ class OculiE2ETest {
         composeRule.waitForIdle()
         Thread.sleep(500)
         assertNightScreenshot("12_night_collection.png")
-        recordTelemetry("red_night_mode", stepStartMs)
+        stepStartMs = recordTelemetry("red_night_mode", stepStartMs)
+
+        // =====================================================================
+        // (h) 4 GB Memory Stability: Alternate Photo -> Map -> Audio x2
+        // =====================================================================
+        stressTestMemoryAlternatingTabs(
+            sNavIdentify = sNavIdentify,
+            sNavMap = sNavMap,
+            sNavSettings = sNavSettings,
+            sBack = sBack,
+            startMs = stepStartMs,
+        )
         writeTelemetryReport()
     }
 
@@ -674,4 +686,92 @@ class OculiE2ETest {
             }
         }
     }
+
+    private fun verifyProtopnetOnnxParity(ctx: Context) {
+        val app = ctx.applicationContext as OculiApp
+        val manifest = app.currentManifest() ?: error("Manifest not loaded for ProtoPNet parity check")
+        val headBin = app.corePackManager.resolveById(manifest, "audio_colombia_head_basic")
+            ?: error("audio_colombia_head_basic not resolved")
+        val head = org.gallelab.oculi.ml.BinaryModelLoaders.loadProtopnetHead(headBin)
+        val onnxFile = File(ctx.cacheDir, "protopnet_parity_test.onnx")
+        org.gallelab.oculi.ml.ProtopnetOnnxBuilder.buildToFile(head, onnxFile)
+
+        val spatial = FloatArray(64 * head.dim) { i ->
+            ((i * 37 % 100) - 50) * 0.02f
+        }
+        val tKt0 = SystemClock.elapsedRealtime()
+        val logitsKt = org.gallelab.oculi.ml.BinaryModelLoaders.computeProtopnetLogits(
+            spatialEmbedding = spatial,
+            tDim = 16,
+            fDim = 4,
+            head = head,
+        )
+        val ktMs = SystemClock.elapsedRealtime() - tKt0
+
+        val cfg = org.gallelab.oculi.ml.SessionConfig(
+            modelId = "protopnet_parity",
+            tier = org.gallelab.oculi.download.ModelTier.BASIC,
+            modelPath = onnxFile.absolutePath,
+            epMode = org.gallelab.oculi.ml.ExecutionProviderMode.XNNPACK,
+            intraOpThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
+            cpuMemArenaEnabled = false,
+        )
+        val handle = org.gallelab.oculi.ml.OrtSessionHandle.open(cfg)
+        try {
+            // Warmup + timed run
+            handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()), "logits")
+            val tOrt0 = SystemClock.elapsedRealtime()
+            val logitsOrt = handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()), "logits")
+            val ortMs = SystemClock.elapsedRealtime() - tOrt0
+
+            assertTrue("Logit length mismatch: kt=${logitsKt.size} vs ort=${logitsOrt.size}", logitsKt.size == logitsOrt.size)
+            var maxDiff = 0f
+            for (i in logitsKt.indices) {
+                val d = kotlin.math.abs(logitsKt[i] - logitsOrt[i])
+                if (d > maxDiff) maxDiff = d
+            }
+            Log.i(
+                "OculiProtopnetParity",
+                "classes=${head.numClasses}|protos=${head.numPrototypes}|kotlin_ms=$ktMs|onnx_xnnpack_ms=$ortMs|max_abs_diff=$maxDiff",
+            )
+            assertTrue("ProtoPNet ONNX parity error too high: max_abs_diff=$maxDiff >= 1e-3", maxDiff < 1e-3f)
+        } finally {
+            handle.close()
+            onnxFile.delete()
+        }
+    }
+
+    private fun stressTestMemoryAlternatingTabs(
+        sNavIdentify: String,
+        sNavMap: String,
+        sNavSettings: String,
+        sBack: String,
+        startMs: Long,
+    ) {
+        var t = startMs
+        for (cycle in 1..2) {
+            composeRule.onNodeWithText(sNavIdentify, substring = false).performClick()
+            composeRule.waitForIdle()
+            Thread.sleep(700)
+            t = recordTelemetry("mem_stress_c${cycle}_photo", t)
+
+            composeRule.onNodeWithText(sNavMap, substring = false).performClick()
+            composeRule.waitForIdle()
+            Thread.sleep(700)
+            t = recordTelemetry("mem_stress_c${cycle}_map", t)
+
+            composeRule.onNodeWithText(sNavSettings, substring = false).performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("Identificador de audio (Perch)", substring = true)
+                .performScrollTo()
+                .performClick()
+            composeRule.waitForIdle()
+            Thread.sleep(700)
+            t = recordTelemetry("mem_stress_c${cycle}_audio", t)
+
+            composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
+            composeRule.waitForIdle()
+        }
+    }
 }
+

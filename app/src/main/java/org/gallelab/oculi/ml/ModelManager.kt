@@ -40,6 +40,7 @@ class ModelManager(
 
     private val mutex = Mutex()
     private var currentSession: OrtSessionHandle? = null
+    private var auxSession: OrtSessionHandle? = null
 
     private val _state = MutableStateFlow(ModelManagerState())
     val state: StateFlow<ModelManagerState> = _state.asStateFlow()
@@ -61,6 +62,27 @@ class ModelManager(
         ) { /* session now warm in RAM */ }
     }
 
+    /** Preloads [modelId] and an optional companion [auxModelId] (e.g. audio ProtoPNet ONNX head). */
+    suspend fun prewarmWithAux(
+        modelId: String,
+        tier: ModelTier,
+        modelPath: String,
+        auxModelId: String?,
+        auxModelPath: String?,
+        epMode: ExecutionProviderMode = ExecutionProviderMode.XNNPACK,
+        intraOpThreads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
+    ) {
+        withModelAndAux(
+            modelId = modelId,
+            tier = tier,
+            modelPath = modelPath,
+            auxModelId = auxModelId,
+            auxModelPath = auxModelPath,
+            epMode = epMode,
+            intraOpThreads = intraOpThreads,
+        ) { _, _ -> /* both sessions now warm in RAM */ }
+    }
+
     /**
      * Runs [block] exclusively with the requested model loaded.
      * If a different model/tier/EP is currently loaded, it is closed BEFORE the new one opens.
@@ -72,6 +94,29 @@ class ModelManager(
         epMode: ExecutionProviderMode = ExecutionProviderMode.XNNPACK,
         intraOpThreads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
         block: (OrtSessionHandle) -> T,
+    ): T = withModelAndAux(
+        modelId = modelId,
+        tier = tier,
+        modelPath = modelPath,
+        auxModelId = null,
+        auxModelPath = null,
+        epMode = epMode,
+        intraOpThreads = intraOpThreads,
+    ) { primary, _ -> block(primary) }
+
+    /**
+     * Runs [block] exclusively with [modelId] and an optional companion [auxModelId] loaded.
+     * Both sessions are closed whenever switching to a different primary model/tier/EP.
+     */
+    suspend fun <T> withModelAndAux(
+        modelId: String,
+        tier: ModelTier,
+        modelPath: String,
+        auxModelId: String?,
+        auxModelPath: String?,
+        epMode: ExecutionProviderMode = ExecutionProviderMode.XNNPACK,
+        intraOpThreads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
+        block: (OrtSessionHandle, OrtSessionHandle?) -> T,
     ): T = mutex.withLock {
         withContext(dispatcher) {
             val targetConfig = SessionConfig(
@@ -90,6 +135,8 @@ class ModelManager(
                 existing.config.modelPath != targetConfig.modelPath ||
                 existing.config.epMode != targetConfig.epMode
 
+            var totalLoadMs = 0L
+            var anyLoaded = false
             if (needsReload) {
                 unloadLocked()
                 var opened: OrtSessionHandle? = null
@@ -97,6 +144,8 @@ class ModelManager(
                     val loadMs = measureTimeMillis {
                         opened = sessionFactory.open(targetConfig)
                     }
+                    totalLoadMs += loadMs
+                    anyLoaded = true
                     currentSession = opened
                     _state.value = _state.value.copy(
                         activeModelId = targetConfig.modelId,
@@ -121,6 +170,43 @@ class ModelManager(
                     }
                     throw t
                 }
+            }
+
+            if (auxModelId != null && auxModelPath != null) {
+                val auxConfig = SessionConfig(
+                    modelId = auxModelId,
+                    tier = tier,
+                    modelPath = auxModelPath,
+                    epMode = epMode,
+                    intraOpThreads = intraOpThreads,
+                    cpuMemArenaEnabled = false,
+                )
+                val existingAux = auxSession
+                val needsAuxReload = existingAux == null ||
+                    existingAux.isClosed ||
+                    existingAux.config.modelId != auxConfig.modelId ||
+                    existingAux.config.tier != auxConfig.tier ||
+                    existingAux.config.modelPath != auxConfig.modelPath ||
+                    existingAux.config.epMode != auxConfig.epMode
+                if (needsAuxReload) {
+                    runCatching { existingAux?.close() }
+                    auxSession = null
+                    val auxMs = measureTimeMillis {
+                        auxSession = sessionFactory.open(auxConfig)
+                    }
+                    totalLoadMs += auxMs
+                    anyLoaded = true
+                }
+            } else if (auxSession != null) {
+                runCatching { auxSession?.close() }
+                auxSession = null
+            }
+
+            if (anyLoaded) {
+                _state.value = _state.value.copy(
+                    lastLoadTimeMs = totalLoadMs,
+                    lastLoadWasWarm = false,
+                )
             } else {
                 _state.value = _state.value.copy(
                     lastLoadTimeMs = 0L,
@@ -129,7 +215,7 @@ class ModelManager(
             }
 
             val active = requireNotNull(currentSession) { "Expected active session for $modelId" }
-            block(active)
+            block(active, auxSession)
         }
     }
 
@@ -145,6 +231,11 @@ class ModelManager(
     }
 
     private fun unloadLocked() {
+        val existingAux = auxSession
+        if (existingAux != null) {
+            runCatching { existingAux.close() }
+            auxSession = null
+        }
         val existing = currentSession
         if (existing != null) {
             runCatching { existing.close() }
@@ -160,6 +251,8 @@ class ModelManager(
     }
 
     override fun close() {
+        runCatching { auxSession?.close() }
+        auxSession = null
         runCatching { currentSession?.close() }
         currentSession = null
         _state.value = _state.value.copy(
