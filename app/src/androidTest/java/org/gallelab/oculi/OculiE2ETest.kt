@@ -694,7 +694,7 @@ class OculiE2ETest {
             ?: error("audio_colombia_head_basic not resolved")
         val head = org.gallelab.oculi.ml.BinaryModelLoaders.loadProtopnetHead(headBin)
         val onnxFile = File(ctx.cacheDir, "protopnet_parity_test.onnx")
-        org.gallelab.oculi.ml.ProtopnetOnnxBuilder.buildToFile(head, onnxFile)
+        org.gallelab.oculi.ml.ProtopnetOnnxBuilder.buildFromOcpFile(headBin, onnxFile)
 
         val spatial = FloatArray(64 * head.dim) { i ->
             ((i * 37 % 100) - 50) * 0.02f

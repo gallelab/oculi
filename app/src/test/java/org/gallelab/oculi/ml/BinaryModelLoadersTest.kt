@@ -179,10 +179,10 @@ class BinaryModelLoadersTest {
         val ascii = String(onnx, Charsets.ISO_8859_1)
         assertTrue(ascii.contains("oculi"))
         assertTrue(ascii.contains("ocph_v2"))
-        assertTrue(ascii.contains("MatMul"))
+        assertTrue(ascii.contains("Gemm"))
         assertTrue(ascii.contains("ReduceMax"))
         assertTrue(ascii.contains("ReduceSum"))
-        assertTrue(ascii.contains("prototypes_t"))
+        assertTrue(ascii.contains("prototypes"))
     }
 }
 

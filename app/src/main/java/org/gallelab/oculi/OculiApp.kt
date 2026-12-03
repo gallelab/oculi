@@ -219,7 +219,7 @@ class OculiApp : Application() {
             )
             val built = runCatching {
                 if (!onnxFile.exists() || onnxFile.length() == 0L) {
-                    ProtopnetOnnxBuilder.buildToFile(protopnetHead!!, onnxFile)
+                    ProtopnetOnnxBuilder.buildFromOcpFile(headBin, onnxFile)
                 }
                 onnxFile.absolutePath
             }.getOrNull()
