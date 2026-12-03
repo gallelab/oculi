@@ -51,6 +51,8 @@
 -keep class androidx.tracing.** { *; }
 -keep class androidx.test.** { *; }
 -keep class kotlin.Lazy* { *; }
+-keep class kotlin.collections.** { *; }
+-keep class kotlin.text.** { *; }
 -keep class kotlin.jvm.functions.** { *; }
 -keep class kotlin.coroutines.** { *; }
 -keep class org.gallelab.oculi.OculiApp { *; }
