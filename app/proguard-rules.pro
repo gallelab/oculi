@@ -50,6 +50,8 @@
 -keep class * extends androidx.work.CoroutineWorker { *; }
 -keep class androidx.tracing.** { *; }
 -keep class androidx.test.** { *; }
+-keep class androidx.lifecycle.** { *; }
+-keep class androidx.savedstate.** { *; }
 -keep class androidx.compose.ui.test.** { *; }
 -keep class androidx.compose.ui.platform.** { *; }
 -keep class androidx.compose.ui.node.** { *; }
