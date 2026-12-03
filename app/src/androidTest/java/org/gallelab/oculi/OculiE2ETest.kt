@@ -857,7 +857,7 @@ class OculiE2ETest {
             "UI took too long during background prewarm: ${uiDuringPrewarmMs}ms",
             uiDuringPrewarmMs < 6000L,
         )
-        prewarmFuture.get()
+        prewarmFuture.get(15, TimeUnit.SECONDS)
         exec.shutdown()
     }
 }

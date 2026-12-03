@@ -41,5 +41,12 @@
 -dontwarn org.openjsse.**
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
+-dontwarn sun.misc.Unsafe
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
+
+# WorkManager & App entrypoints
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.work.CoroutineWorker { *; }
+-keep class org.gallelab.oculi.OculiApp { *; }
+-keep class org.gallelab.oculi.MainActivity { *; }

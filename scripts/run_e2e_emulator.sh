@@ -7,7 +7,7 @@ adb shell "svc wifi enable && svc data enable && cmd connectivity airplane-mode 
 adb logcat -c || true
 
 E2E_EXIT=0
-gradle --no-daemon connectedReleaseAndroidTest -Poculi.abiFilters=x86_64 -Poculi.testBuildType=release || E2E_EXIT=$?
+timeout 12m gradle --no-daemon connectedReleaseAndroidTest -Poculi.abiFilters=x86_64 -Poculi.testBuildType=release || E2E_EXIT=$?
 
 mkdir -p e2e_screenshots
 adb pull /data/local/tmp/oculi_e2e e2e_screenshots_tmp && mv e2e_screenshots_tmp/* e2e_screenshots/ || true
@@ -22,7 +22,7 @@ if [ "$E2E_EXIT" -eq 0 ]; then
   adb shell "pm grant org.gallelab.oculi android.permission.CAMERA || true"
   adb shell "cmd locale set-app-locales org.gallelab.oculi --locales es-CO" || true
   sleep 2
-  INST_OUT=$(adb shell am instrument -w -r -e class org.gallelab.oculi.OculiE2ETest org.gallelab.oculi.test/androidx.test.runner.AndroidJUnitRunner 2>&1)
+  INST_OUT=$(timeout 10m adb shell am instrument -w -r -e class org.gallelab.oculi.OculiE2ETest org.gallelab.oculi.test/androidx.test.runner.AndroidJUnitRunner 2>&1) || E2E_EXIT=$?
   echo "$INST_OUT"
   if ! echo "$INST_OUT" | grep -q "OK (1 test)"; then
     E2E_EXIT=1
