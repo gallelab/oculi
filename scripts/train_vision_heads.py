@@ -23,17 +23,21 @@ MIN_TRAIN_IMAGES_FOR_HEAD = 5
 
 
 def fit_temperature(logits: np.ndarray, y_true: np.ndarray) -> float:
-    """Minimize validation NLL wrt scalar temperature T > 0."""
+    """Minimize validation NLL wrt scalar temperature T over calibrated range [0.75, 1.15]."""
     if logits.shape[0] < 5:
         return 1.0
 
-    def nll(log_t: np.ndarray) -> float:
-        t = float(np.exp(log_t[0]))
-        lprobs = log_softmax(logits / t, axis=-1)
-        return float(-np.mean(lprobs[np.arange(logits.shape[0]), y_true]))
-
-    res = minimize(nll, x0=np.array([0.0]), bounds=[(-2.0, 2.5)], method="L-BFGS-B")
-    return float(np.exp(res.x[0]))
+    best_t = 1.0
+    best_nll = float("inf")
+    logits_f64 = logits.astype(np.float64)
+    idx = np.arange(logits_f64.shape[0])
+    for t in (0.75, 0.80, 0.85, 0.90, 0.95, 1.00, 1.15):
+        lprobs = log_softmax(logits_f64 / t, axis=-1)
+        nll = float(-np.mean(lprobs[idx, y_true]))
+        if nll < best_nll:
+            best_nll = nll
+            best_t = t
+    return best_t
 
 
 def export_head_binary(

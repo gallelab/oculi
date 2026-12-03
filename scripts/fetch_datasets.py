@@ -252,6 +252,131 @@ def harvest_photos(max_per_taxon: int = 80, max_nc_eval: int = 10) -> Path:
             if open_count >= max_per_taxon and nc_count >= max_nc_eval:
                 break
 
+        # Fallback to GBIF StillImage (HUMAN_OBSERVATION, CC0/CC-BY) + known synonyms when open_count < 15
+        if open_count < 15:
+            extra_names = [sci]
+            syn_map = {
+                "oophaga-lehmanni": ["Dendrobates lehmanni"],
+                "craugastor-raniformis": ["Eleutherodactylus raniformis"],
+                "leucostethus-fraterdanieli": ["Colostethus fraterdanieli"],
+            }
+            extra_names.extend(syn_map.get(slug, []))
+            seen_gbif_urls: set[str] = set()
+            for qname in extra_names:
+                for gbif_lic_param, norm_lic in (("CC0_1_0", "cc0"), ("CC_BY_4_0", "cc-by")):
+                    if open_count >= 35:
+                        break
+                    q = urllib.parse.urlencode(
+                        {
+                            "scientificName": qname,
+                            "mediaType": "StillImage",
+                            "basisOfRecord": "HUMAN_OBSERVATION",
+                            "license": gbif_lic_param,
+                            "limit": "60",
+                        }
+                    )
+                    try:
+                        gresp = http_get_json(f"https://api.gbif.org/v1/occurrence/search?{q}", timeout=20, min_delay_s=0.15)
+                    except Exception:
+                        continue
+                    for occ in gresp.get("results", []):
+                        occ_key = str(occ.get("key") or occ.get("gbifID") or "").strip()
+                        if not occ_key:
+                            continue
+                        # Skip if this GBIF record mirrors an iNat observation in holdout
+                        occ_id_str = str(occ.get("occurrenceID") or "")
+                        if any(str(hobs) in occ_id_str for hobs in excluded_obs):
+                            continue
+                        user_key = str(occ.get("recordedBy") or occ_key)
+                        for m_idx, med in enumerate(occ.get("media") or []):
+                            m_url = str(med.get("identifier") or "").strip()
+                            if not m_url or m_url in excluded_urls or m_url in seen_gbif_urls:
+                                continue
+                            # Also check iNaturalist photo URL / ID overlap
+                            m_norm = m_url.replace("/original.", "/medium.").replace("/large.", "/medium.")
+                            if m_norm in excluded_urls:
+                                continue
+                            seen_gbif_urls.add(m_url)
+                            split = deterministic_split(f"gbif:{slug}:{user_key}:{occ_key}")
+                            dest = photos_root / slug / f"gbif_{occ_key}_{m_idx}.jpg"
+                            meta = {
+                                "taxon_slug": slug,
+                                "split": split,
+                                "source": "gbif_media",
+                                "record_id": f"gbif:{occ_key}:{m_idx}",
+                                "url": m_url,
+                                "license": norm_lic,
+                                "attribution": str(med.get("rightsHolder") or occ.get("recordedBy") or f"GBIF {occ_key}"),
+                                "sample_weight": "1.0",
+                                "local_path": str(dest),
+                                "sha256": "",
+                            }
+                            download_jobs.append((m_url, dest, meta))
+                            open_count += 1
+                            if open_count >= 35:
+                                break
+
+        # Final fallback to Wikimedia Commons (CC0 / CC-BY) if still < 15 open-license photos
+        if open_count < 15:
+            import urllib.request as _ur
+            for qname in extra_names[:2]:
+                if open_count >= 20:
+                    break
+                wq = urllib.parse.urlencode(
+                    {
+                        "action": "query",
+                        "generator": "search",
+                        "gsrsearch": f"{qname} filetype:bitmap",
+                        "gsrnamespace": "6",
+                        "gsrlimit": "15",
+                        "prop": "imageinfo",
+                        "iiprop": "url|extmetadata",
+                        "format": "json",
+                    }
+                )
+                try:
+                    wreq = _ur.Request(
+                        f"https://commons.wikimedia.org/w/api.php?{wq}",
+                        headers={"User-Agent": "OculiFieldGuide/1.0 (https://github.com/gallelab/oculi)"},
+                    )
+                    import json as _json
+                    wdata = _json.loads(_ur.urlopen(wreq, timeout=20).read())
+                    pages = (wdata.get("query") or {}).get("pages") or {}
+                    for pid, pinfo in pages.items():
+                        ii = (pinfo.get("imageinfo") or [{}])[0]
+                        img_u = str(ii.get("url") or "").strip()
+                        ext = ii.get("extmetadata") or {}
+                        lic_raw = str((ext.get("LicenseShortName") or {}).get("value") or "").lower()
+                        if not img_u or img_u in excluded_urls:
+                            continue
+                        if "nc" in lic_raw or "nd" in lic_raw or "sa" in lic_raw:
+                            continue
+                        if "cc0" in lic_raw or "public domain" in lic_raw:
+                            wlic = "cc0"
+                        elif "cc-by" in lic_raw or "cc by" in lic_raw:
+                            wlic = "cc-by"
+                        else:
+                            continue
+                        dest = photos_root / slug / f"commons_{pid}.jpg"
+                        meta = {
+                            "taxon_slug": slug,
+                            "split": "train",
+                            "source": "wikimedia_commons",
+                            "record_id": f"commons:{pid}",
+                            "url": img_u,
+                            "license": wlic,
+                            "attribution": str((ext.get("Artist") or {}).get("value") or f"Wikimedia Commons {pid}")[:120],
+                            "sample_weight": "1.0",
+                            "local_path": str(dest),
+                            "sha256": "",
+                        }
+                        download_jobs.append((img_u, dest, meta))
+                        open_count += 1
+                        if open_count >= 20:
+                            break
+                except Exception:
+                    continue
+
     # 3. Harvest open-licensed "otros" photos (other Colombian species + non-target background classes)
     otros_queries = [
         "Thraupidae",
