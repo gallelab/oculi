@@ -326,6 +326,7 @@ jobs:
             eval/report.md \
             eval/taxonomy_review.md \
             eval/manifests/ \
+            data/audio_credits.csv \
             docs/STATUS.md
           if git diff --cached --quiet; then
             echo "No changes to commit."

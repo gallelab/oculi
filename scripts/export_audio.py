@@ -648,6 +648,7 @@ def train_local_audio_probes(
     split_list: list[str] = []
     weight_list: list[float] = []
     clip_id_list: list[str] = []
+    is_nc_list: list[bool] = []
 
     for r in manifest_rows:
         try:
@@ -657,6 +658,12 @@ def train_local_audio_probes(
             windows = preprocess_for_perch(wav, orig_sr=int(sr))
             # Cap at 6 windows per clip to prevent long recordings from dominating
             windows = windows[:6]
+            row_lic = str(r.get("license") or "").strip().lower()
+            row_is_nc = (
+                str(r.get("is_nc") or "").strip().lower() == "true"
+                or "nc" in row_lic
+                or "audio_nc" in str(r.get("local_path") or "")
+            )
             for wi in range(windows.shape[0]):
                 win_batch = windows[wi : wi + 1]
                 e, l = sess_full.run(["embedding", "label"], {"inputs": win_batch})
@@ -677,6 +684,7 @@ def train_local_audio_probes(
                 split_list.append(r["split"])
                 weight_list.append(float(r["sample_weight"]))
                 clip_id_list.append(r["record_id"])
+                is_nc_list.append(row_is_nc)
         except Exception:
             continue
 
@@ -693,6 +701,7 @@ def train_local_audio_probes(
     splits_arr = np.array(split_list, dtype=object)
     weights_arr = np.array(weight_list, dtype=np.float32)
     clips_arr = np.array(clip_id_list, dtype=object)
+    is_nc_arr = np.array(is_nc_list, dtype=bool)
 
     np.savez_compressed(
         out_dir / "embeddings_audio_perch.npz",
@@ -701,21 +710,12 @@ def train_local_audio_probes(
         splits=splits_arr,
         weights=weights_arr,
         clip_ids=clips_arr,
+        is_nc=is_nc_arr,
     )
 
-    # Probe target classes: vocal checklist taxa (birds, frogs, insects) with >= 3 training windows + __ruido_otros__
-    probe_candidate_slugs = [
-        r["slug"]
-        for r in checklist_rows
-        if r["taxon_group"] in ("birds", "frogs", "insects")
-        and int(np.sum((splits_arr == "train") & (slugs_arr == r["slug"]))) >= 3
-    ]
-    probe_classes = probe_candidate_slugs + ["__ruido_otros__"]
-    p_to_idx = {c: i for i, c in enumerate(probe_classes)}
-
     # Ensure '__ruido_otros__' always has enough negative windows for the frog/insect probe:
-    # supplement with synthetic ambient/pink-noise windows and non-probe bird clips if < 8 negatives exist.
-    neg_count = int(np.sum((splits_arr == "train") & (slugs_arr == "__ruido_otros__")))
+    # supplement with synthetic ambient/pink-noise windows and non-probe open bird clips if < 8 negatives exist.
+    neg_count = int(np.sum((splits_arr == "train") & (slugs_arr == "__ruido_otros__") & (~is_nc_arr)))
     if neg_count < 8:
         rng = np.random.default_rng(777)
         extra_embs: list[np.ndarray] = []
@@ -725,9 +725,9 @@ def train_local_audio_probes(
         extra_splits: list[str] = []
         extra_weights: list[float] = []
         extra_clips: list[str] = []
+        extra_nc: list[bool] = []
         for si in range(8):
             raw_noise = rng.standard_normal(160000).astype(np.float32)
-            # Smooth to pink-ish/ambient noise
             kernel = np.ones(16, dtype=np.float32) / 16.0
             ambient = np.convolve(raw_noise, kernel, mode="same").astype(np.float32)
             win = preprocess_for_perch(ambient, orig_sr=32000)[0]
@@ -749,11 +749,12 @@ def train_local_audio_probes(
             extra_splits.append("train" if si < 6 else "val")
             extra_weights.append(1.0)
             extra_clips.append(f"synth_noise_{si}")
+            extra_nc.append(False)
 
-        # Also treat a subset of bird training windows as negatives for the frog/insect probe
         bird_slugs = {r["slug"] for r in checklist_rows if r["taxon_group"] == "birds"}
         bird_train_idxs = [
-            i for i in range(len(slugs_arr)) if splits_arr[i] == "train" and slugs_arr[i] in bird_slugs
+            i for i in range(len(slugs_arr))
+            if splits_arr[i] == "train" and slugs_arr[i] in bird_slugs and not is_nc_arr[i]
         ][:24]
         for bi in bird_train_idxs:
             extra_embs.append(X_all[bi])
@@ -764,6 +765,7 @@ def train_local_audio_probes(
             extra_splits.append("train")
             extra_weights.append(0.5)
             extra_clips.append(f"neg_bird_{bi}")
+            extra_nc.append(False)
 
         X_all = np.concatenate([X_all, np.stack(extra_embs, axis=0)], axis=0) if X_all.shape[0] > 0 else np.stack(extra_embs, axis=0)
         L_all = np.concatenate([L_all, np.stack(extra_logits, axis=0)], axis=0) if L_all.shape[0] > 0 else np.stack(extra_logits, axis=0)
@@ -777,63 +779,109 @@ def train_local_audio_probes(
         splits_arr = np.concatenate([splits_arr, np.array(extra_splits, dtype=object)])
         weights_arr = np.concatenate([weights_arr, np.array(extra_weights, dtype=np.float32)])
         clips_arr = np.concatenate([clips_arr, np.array(extra_clips, dtype=object)])
+        is_nc_arr = np.concatenate([is_nc_arr, np.array(extra_nc, dtype=bool)])
 
-    train_mask = (splits_arr == "train") & np.isin(slugs_arr, probe_classes)
-    val_mask = (splits_arr == "val") & np.isin(slugs_arr, probe_classes)
-    y_tr = np.array([p_to_idx[s] for s in slugs_arr[train_mask]], dtype=np.int64)
+    def _fit_and_write_probe(
+        include_nc: bool,
+        bin_name: str,
+        json_name: str,
+        license_label: str,
+    ) -> tuple[list[str], dict[str, int], np.ndarray, np.ndarray, float, Path]:
+        allowed_mask = np.ones(len(slugs_arr), dtype=bool) if include_nc else (~is_nc_arr)
+        cand_slugs = [
+            r["slug"]
+            for r in checklist_rows
+            if r["taxon_group"] in ("birds", "frogs", "insects")
+            and int(np.sum(allowed_mask & (splits_arr == "train") & (slugs_arr == r["slug"]))) >= 3
+        ]
+        classes = cand_slugs + ["__ruido_otros__"]
+        c_to_idx = {c: i for i, c in enumerate(classes)}
 
-    if int(np.sum(train_mask)) >= len(probe_classes) and len(probe_classes) >= 2 and len(np.unique(y_tr)) >= 2:
-        clf = LogisticRegression(C=3.0, max_iter=1000, solver="lbfgs", class_weight="balanced")
-        clf.fit(X_all[train_mask], y_tr, sample_weight=weights_arr[train_mask])
+        tr_mask = allowed_mask & (splits_arr == "train") & np.isin(slugs_arr, classes)
+        va_mask = allowed_mask & (splits_arr == "val") & np.isin(slugs_arr, classes)
+        y_tr_local = np.array([c_to_idx[s] for s in slugs_arr[tr_mask]], dtype=np.int64)
 
-        W_p = np.zeros((len(probe_classes), 1536), dtype=np.float32)
-        b_p = np.full((len(probe_classes),), -4.0, dtype=np.float32)
-        if len(clf.classes_) == 2 and clf.coef_.shape[0] == 1:
-            c0, c1 = int(clf.classes_[0]), int(clf.classes_[1])
-            w0 = clf.coef_[0].astype(np.float32)
-            b0 = float(clf.intercept_[0])
-            W_p[c0] = -0.5 * w0
-            b_p[c0] = -0.5 * b0
-            W_p[c1] = 0.5 * w0
-            b_p[c1] = 0.5 * b0
+        if int(np.sum(tr_mask)) >= len(classes) and len(classes) >= 2 and len(np.unique(y_tr_local)) >= 2:
+            clf = LogisticRegression(C=3.0, max_iter=1000, solver="lbfgs", class_weight="balanced")
+            clf.fit(X_all[tr_mask], y_tr_local, sample_weight=weights_arr[tr_mask])
+
+            W_mat = np.zeros((len(classes), 1536), dtype=np.float32)
+            b_vec = np.full((len(classes),), -4.0, dtype=np.float32)
+            if len(clf.classes_) == 2 and clf.coef_.shape[0] == 1:
+                c0, c1 = int(clf.classes_[0]), int(clf.classes_[1])
+                w0 = clf.coef_[0].astype(np.float32)
+                b0 = float(clf.intercept_[0])
+                W_mat[c0] = -0.5 * w0
+                b_vec[c0] = -0.5 * b0
+                W_mat[c1] = 0.5 * w0
+                b_vec[c1] = 0.5 * b0
+            else:
+                for ci, cls_id in enumerate(clf.classes_):
+                    W_mat[int(cls_id)] = clf.coef_[ci].astype(np.float32)
+                    b_vec[int(cls_id)] = float(clf.intercept_[ci])
+
+            if int(np.sum(va_mask)) >= 4:
+                y_va_local = np.array([c_to_idx[s] for s in slugs_arr[va_mask]], dtype=np.int64)
+                temp_val = fit_temperature_audio(X_all[va_mask] @ W_mat.T + b_vec, y_va_local)
+            else:
+                temp_val = 1.0
         else:
-            for ci, cls_id in enumerate(clf.classes_):
-                W_p[int(cls_id)] = clf.coef_[ci].astype(np.float32)
-                b_p[int(cls_id)] = float(clf.intercept_[ci])
+            W_mat = np.zeros((len(classes), 1536), dtype=np.float32)
+            b_vec = np.zeros((len(classes),), dtype=np.float32)
+            temp_val = 1.0
 
-        if int(np.sum(val_mask)) >= 4:
-            y_val = np.array([p_to_idx[s] for s in slugs_arr[val_mask]], dtype=np.int64)
-            temp_p = fit_temperature_audio(X_all[val_mask] @ W_p.T + b_p, y_val)
-        else:
-            temp_p = 1.0
-    else:
-        W_p = np.zeros((len(probe_classes), 1536), dtype=np.float32)
-        b_p = np.zeros((len(probe_classes),), dtype=np.float32)
-        temp_p = 1.0
+        p_bin = out_dir / bin_name
+        p_json = out_dir / json_name
+        with p_bin.open("wb") as f:
+            f.write(b"OCAP")
+            f.write(struct.pack("<HHHf", 1, len(classes), 1536, float(temp_val)))
+            f.write(W_mat.astype(np.float16).tobytes(order="C"))
+            f.write(b_vec.astype(np.float32).tobytes(order="C"))
 
-    # Export audio_probes.bin (same OCVH-compatible linear head layout, magic b'OCAP')
-    probe_bin = out_dir / "audio_probes.bin"
-    probe_json = out_dir / "audio_probes.json"
-    with probe_bin.open("wb") as f:
-        f.write(b"OCAP")
-        f.write(struct.pack("<HHHf", 1, len(probe_classes), 1536, float(temp_p)))
-        f.write(W_p.astype(np.float16).tobytes(order="C"))
-        f.write(b_p.astype(np.float32).tobytes(order="C"))
-
-    probe_json.write_text(
-        json.dumps(
-            {
-                "schema_version": 1,
-                "num_classes": len(probe_classes),
-                "dim": 1536,
-                "temperature": round(float(temp_p), 5),
-                "class_slugs": probe_classes,
-            },
-            indent=2,
+        p_json.write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "license": license_label,
+                    "includes_nc": include_nc,
+                    "num_classes": len(classes),
+                    "dim": 1536,
+                    "temperature": round(float(temp_val), 5),
+                    "class_slugs": classes,
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
         )
-        + "\n",
-        encoding="utf-8",
+        return classes, c_to_idx, W_mat, b_vec, temp_val, p_bin
+
+    # 1) Open-licensed probes (CC0 / CC-BY / CC-BY-SA only -> Apache-2.0)
+    probe_classes, p_to_idx, W_p, b_p, temp_p, probe_bin = _fit_and_write_probe(
+        include_nc=False,
+        bin_name="audio_probes.bin",
+        json_name="audio_probes.json",
+        license_label="Apache-2.0",
     )
+
+    # 2) Separate Non-Commercial probes (CC-BY-NC / CC-BY-NC-SA + open -> CC-BY-NC-SA)
+    has_nc_data = bool(np.any(is_nc_arr & (splits_arr == "train")))
+    if has_nc_data:
+        nc_probe_classes, nc_to_idx, W_nc, b_nc, temp_nc, probe_nc_bin = _fit_and_write_probe(
+            include_nc=True,
+            bin_name="audio_probes_nc.bin",
+            json_name="audio_probes_nc.json",
+            license_label="CC-BY-NC-SA",
+        )
+    else:
+        nc_probe_classes, nc_to_idx, W_nc, b_nc, temp_nc, probe_nc_bin = (
+            probe_classes,
+            p_to_idx,
+            W_p,
+            b_p,
+            temp_p,
+            None,
+        )
 
     # Evaluate clip-level max-aggregated accuracy on eval split for PRO (14,795 softmax) and BASIC (Colombia ProtoPNet subset)
     perch_meta = json.loads(Path("app/src/main/assets/perch_map_meta.json").read_text(encoding="utf-8"))
@@ -886,6 +934,11 @@ def train_local_audio_probes(
                     for ti, c_slug in enumerate(chk_slugs):
                         if c_slug in p_to_idx:
                             win_scores[wi, ti] = max(win_scores[wi, ti], float(p_probs[p_to_idx[c_slug]]))
+                if probe_nc_bin is not None and len(nc_probe_classes) > 1:
+                    nc_probs = softmax((X_all[r_idx] @ W_nc.T + b_nc) / max(temp_nc, 1e-4))
+                    for ti, c_slug in enumerate(chk_slugs):
+                        if c_slug in nc_to_idx:
+                            win_scores[wi, ti] = max(win_scores[wi, ti], float(nc_probs[nc_to_idx[c_slug]]))
 
             # Max aggregation across 5s windows (§5)
             agg = np.max(win_scores, axis=0)
@@ -914,6 +967,9 @@ def train_local_audio_probes(
         "probe_classes": probe_classes,
         "probe_bin_bytes": probe_bin.stat().st_size,
         "probe_bin_sha256": sha256_file(probe_bin),
+        "nc_probe_classes": nc_probe_classes if probe_nc_bin is not None else [],
+        "nc_probe_bin_bytes": probe_nc_bin.stat().st_size if probe_nc_bin is not None else 0,
+        "nc_probe_bin_sha256": sha256_file(probe_nc_bin) if probe_nc_bin is not None else "",
         "pro_allow_global_vagrants": bool(allow_global_vagrants),
         "pro_geomask_applied": bool(apply_pro_geomask and colombia_mask_indices is not None),
         "basic_audio_eval": _eval_tier(use_subset=True),

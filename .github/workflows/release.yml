@@ -74,16 +74,24 @@ jobs:
 
           Versión candidata **${TAG}** compilada en modo `release` con R8/minify, `shrinkResources`, firma de lanzamiento y arquitectura `arm64-v8a` alineada a 16 KB.
 
+          ### Cómo instalar en Android (paso a paso)
+          1. **Descarga el APK:** en esta misma página, baja a la sección **Assets** y toca **`oculi-${TAG}-arm64-v8a-release.apk`** (~36 MB) para descargarlo en tu teléfono Android (`arm64-v8a`, Android 8.0+).
+          2. **Abre el archivo descargado:** toca la notificación de descarga completada o abre la app **Archivos / Mis archivos → Descargas** y selecciona `oculi-${TAG}-arm64-v8a-release.apk`.
+          3. **Permite instalar apps desde esa fuente:** si Android muestra *"Por tu seguridad, tu teléfono no tiene permitido instalar apps desconocidas de esta fuente"*, toca **Configuración**, activa **Permitir desde esta fuente** (para tu navegador o Archivos) y regresa.
+          4. **Instala y abre Oculi:** toca **Instalar** y luego **Abrir**. (Si Google Play Protect pregunta por ser una app nueva fuera de Play Store, toca **Instalar de todas formas**; el APK está firmado con la clave oficial del proyecto).
+          5. **Primera descarga (con Wi-Fi):** en el primer arranque elige el paquete **BASIC** (~252 MB) y espera a que llegue al 100% desde Hugging Face (`Juangalle/oculi-models`). Una vez completado, la app funciona **100% sin conexión** en campo.
+          6. **Permisos en campo:** cuando uses la cámara o el micrófono por primera vez, acepta los permisos de **Cámara** y **Micrófono** para identificación en vivo.
+
           ### Qué incluye
           - **Identificación visual offline (66/66 especies):** BioCAP (BASIC) y BioCLIP 2 (PRO) con cabezas calibradas (`93.0%` Top-1 en holdout independiente).
-          - **Identificación acústica offline (`0.47 s` end-to-end):** Perch 2.0 headless + cabeza ProtoPNet `OCPH v2` en ONNX/XNNPACK + sondas locales.
+          - **Identificación acústica offline (`0.47 s` end-to-end):** Perch 2.0 headless + cabeza ProtoPNet `OCPH v2` en ONNX/XNNPACK + sondas locales (incluye paquete CC BY-NC-SA no comercial).
           - **Mapa vectorial offline del Km 18 / Farallones de Cali:** MapLibre con teselas PMTiles locales y pines de avistamientos.
           - **Fichas ecológicas y Q&A offline:** 66 especies del Valle del Cauca con exportación a eBird CSV y Darwin Core.
           - **Modo Noche Rojo OLED:** Tema rojo completo en toda la app, cámara, audio y mapa.
-          - **Acerca de:** Versión, créditos de fotos/audios y licencias abiertas (`LICENSES.md` + `media_credits.csv`).
+          - **Acerca de:** Versión, créditos de fotos/audios y licencias (`LICENSES.md`, `media_credits.csv`, `audio_credits.csv`).
 
           ### Nota
-          - En el primer arranque con Wi-Fi descarga el Core Pack (~252 MB) desde Hugging Face (`Juangalle/oculi-models`). Después funciona 100% sin conexión.
+          - Proyecto gratuito y **no comercial** (sin anuncios ni pagos). En el primer arranque con Wi-Fi descarga el Core Pack (~252 MB) desde Hugging Face (`Juangalle/oculi-models`). Después funciona 100% sin conexión.
           EOF
           sed -i "s/\${TAG}/$TAG/g" "$NOTES_FILE"
           if gh release view "$TAG" >/dev/null 2>&1; then

@@ -580,12 +580,14 @@ class OculiE2ETest {
         val manifestJson = ctx.assets.open("models_manifest.json").bufferedReader().use { it.readText() }
         val files = org.json.JSONObject(manifestJson).getJSONArray("files")
         val modelsDir = File(ctx.noBackupFilesDir, "models")
-        val targets = listOf("vision_head_basic", "audio_local_probes")
+        val requiredTargets = setOf("vision_head_basic", "audio_local_probes")
+        val optionalTargets = setOf("audio_local_probes_nc")
         val checked = mutableListOf<String>()
+        var requiredFound = 0
         for (i in 0 until files.length()) {
             val obj = files.getJSONObject(i)
             val id = obj.getString("id")
-            if (id in targets) {
+            if (id in requiredTargets || id in optionalTargets) {
                 val relPath = obj.getString("path")
                 val expectedSha = obj.getString("sha256")
                 val rev = obj.getString("revision")
@@ -606,9 +608,10 @@ class OculiE2ETest {
                     actualSha == expectedSha,
                 )
                 checked.add("$id@$rev:$actualSha")
+                if (id in requiredTargets) requiredFound++
             }
         }
-        assertTrue("Expected both vision_head_basic and audio_local_probes in manifest", checked.size == 2)
+        assertTrue("Expected both vision_head_basic and audio_local_probes in manifest", requiredFound == requiredTargets.size)
         Log.i("OculiManifestCheck", checked.joinToString("|"))
     }
 

@@ -187,5 +187,7 @@
     <string name="settings_about_title">About</string>
     <string name="settings_about_subtitle">Version, photo/audio credits &amp; licenses</string>
     <string name="about_tab_licenses">Licenses</string>
-    <string name="about_tab_credits">Credits</string>
+    <string name="about_tab_credits">Photos</string>
+    <string name="about_tab_audio_credits">Audio</string>
+    <string name="about_nc_audio_notice">Non-commercial use: the audio package includes CC BY-NC / CC BY-NC-SA material from Xeno-canto. Oculi is free with no ads or payments.</string>
 </resources>

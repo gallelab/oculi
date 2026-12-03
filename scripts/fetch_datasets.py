@@ -34,9 +34,13 @@ MANIFEST_DIR = EVAL_DIR / "manifests"
 PHOTO_TRAIN_LICENSES = {"cc0", "cc-by"}
 PHOTO_EVAL_NC_LICENSES = {"cc-by-nc", "cc-by-nc-sa"}
 
-# Audio probe training licenses: CC0 / CC-BY / CC-BY-SA (§12.3)
+# Audio probe training licenses:
+# - Open pack (audio_probes.bin): CC0 / CC-BY / CC-BY-SA
+# - Non-commercial pack (audio_probes_nc.bin): CC-BY-NC / CC-BY-NC-SA (free non-commercial use only)
+# - Any ND license (CC-BY-ND / CC-BY-NC-ND) is strictly excluded.
 AUDIO_TRAIN_LICENSES = {"cc0", "cc-by", "cc-by-sa"}
-AUDIO_EVAL_NC_LICENSES = {"cc-by-nc", "cc-by-nc-sa"}
+AUDIO_NC_TRAIN_LICENSES = {"cc-by-nc", "cc-by-nc-sa"}
+AUDIO_EVAL_NC_LICENSES = AUDIO_NC_TRAIN_LICENSES
 
 COLOMBIA_BOUNDS = (-79.1, -4.3, -66.8, 12.6)  # min_lon, min_lat, max_lon, max_lat
 
@@ -506,38 +510,47 @@ def _gbif_sound_search(sci_name: str, limit: int = 30) -> list[dict[str, Any]]:
         return []
 
 
-def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
+def harvest_audio(max_per_taxon: int = 20, max_nc_per_taxon: int = 12) -> Path:
     xc_key = os.environ.get("XENO_CANTO_API_KEY", "").strip()
     rows = load_checklist()
+    slug_to_sci = {r["slug"]: normalize_sci_name(r["scientific_name"]) for r in rows}
     audio_root = RAW_MEDIA_DIR / "audio"
+    audio_nc_root = RAW_MEDIA_DIR / "audio_nc"
     audio_root.mkdir(parents=True, exist_ok=True)
+    audio_nc_root.mkdir(parents=True, exist_ok=True)
     MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
 
     manifest_rows: list[dict[str, Any]] = []
     download_jobs: list[tuple[str, Path, dict[str, Any]]] = []
 
-    # 1. Local user audio in data/audio/<slug>/ and eval/local/audio/<slug>/
+    # 1. Local user audio in data/audio/<slug>/, data/audio_nc/<slug>/, and eval/local/audio/<slug>/
     for r in rows:
         slug = r["slug"]
-        user_dir = DATA_DIR / "audio" / slug
-        if user_dir.exists():
-            for ap in sorted(user_dir.iterdir()):
-                if ap.suffix.lower() in {".wav", ".flac", ".mp3", ".ogg", ".m4a"}:
-                    raw = ap.read_bytes()
-                    manifest_rows.append(
-                        {
-                            "taxon_slug": slug,
-                            "split": "train",
-                            "source": "user_local",
-                            "record_id": f"local:{slug}:{ap.name}",
-                            "url": f"file://{ap.relative_to(DATA_DIR.parent)}",
-                            "license": "cc0",
-                            "attribution": "User verified field recording",
-                            "sample_weight": "3.0",
-                            "local_path": str(ap),
-                            "sha256": sha256_bytes(raw),
-                        }
-                    )
+        for local_dir, is_nc_flag, lic_val in (
+            (DATA_DIR / "audio" / slug, "false", "cc0"),
+            (DATA_DIR / "audio_nc" / slug, "true", "cc-by-nc-sa"),
+        ):
+            if local_dir.exists():
+                for ap in sorted(local_dir.iterdir()):
+                    if ap.suffix.lower() in {".wav", ".flac", ".mp3", ".ogg", ".m4a"}:
+                        raw = ap.read_bytes()
+                        manifest_rows.append(
+                            {
+                                "taxon_slug": slug,
+                                "split": "train",
+                                "source": "user_local_nc" if is_nc_flag == "true" else "user_local",
+                                "record_id": f"local:{slug}:{ap.name}",
+                                "url": f"file://{ap.relative_to(DATA_DIR.parent)}",
+                                "page_url": f"file://{ap.relative_to(DATA_DIR.parent)}",
+                                "license": lic_val,
+                                "author": "User verified field recording",
+                                "attribution": "User verified field recording",
+                                "is_nc": is_nc_flag,
+                                "sample_weight": "3.0",
+                                "local_path": str(ap),
+                                "sha256": sha256_bytes(raw),
+                            }
+                        )
         eval_dir = EVAL_DIR / "local" / "audio" / slug
         if eval_dir.exists():
             for ap in sorted(eval_dir.iterdir()):
@@ -550,8 +563,11 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
                             "source": "user_eval_local",
                             "record_id": f"eval_local:{slug}:{ap.name}",
                             "url": f"file://{ap.relative_to(EVAL_DIR.parent)}",
+                            "page_url": f"file://{ap.relative_to(EVAL_DIR.parent)}",
                             "license": "user_eval",
+                            "author": "User golden evaluation recording",
                             "attribution": "User golden evaluation recording",
+                            "is_nc": "false",
                             "sample_weight": "1.0",
                             "local_path": str(ap),
                             "sha256": sha256_bytes(raw),
@@ -584,14 +600,21 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
 
         base_q = f'gen:"{sci}"' if rank == "genus" else f'sp:"{sci}"'
         recs: list[dict[str, Any]] = []
-        # Query open-licensed Colombia recordings first so NC recordings don't crowd out per_page
+        # Query open-licensed Colombia recordings first, then global open if needed
         for lic_tag in ("BY-SA", "BY", "CC0"):
             recs.extend(_xc_search(f'{base_q} cnt:"Colombia" lic:{lic_tag}', xc_key))
         if len(recs) < max_per_taxon:
             for lic_tag in ("BY-SA", "BY", "CC0"):
                 recs.extend(_xc_search(f"{base_q} lic:{lic_tag}", xc_key))
-        if max_nc_eval > 0:
-            recs.extend(_xc_search(f'{base_q} cnt:"Colombia"', xc_key))
+        # Query CC-BY-NC-SA / CC-BY-NC (non-commercial) for separate NC probes, excluding ND
+        if max_nc_per_taxon > 0:
+            nc_col_recs: list[dict[str, Any]] = []
+            for lic_tag in ("BY-NC-SA", "BY-NC"):
+                nc_col_recs.extend(_xc_search(f'{base_q} cnt:"Colombia" lic:{lic_tag}', xc_key))
+            recs.extend(nc_col_recs)
+            if len(recs) < max_per_taxon:
+                for lic_tag in ("BY-NC-SA", "BY-NC"):
+                    recs.extend(_xc_search(f"{base_q} lic:{lic_tag}", xc_key))
 
         for rec in recs:
             xc_id = str(rec.get("id", "")).strip()
@@ -605,6 +628,8 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
             if not file_url:
                 continue
             lic = normalize_license(str(rec.get("lic", "")))
+            if not lic or "nd" in lic:
+                continue
             length_str = str(rec.get("length", "0:00"))
             # Skip ultra-long soundscapes > 4 minutes to keep CI fast
             try:
@@ -617,21 +642,29 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
             if lic in AUDIO_TRAIN_LICENSES and open_cnt < max_per_taxon:
                 split = deterministic_split(f"xc:{slug}:{xc_id}")
                 open_cnt += 1
-            elif lic in AUDIO_EVAL_NC_LICENSES and nc_cnt < max_nc_eval:
-                split = "eval"
+                is_nc_flag = "false"
+                dest = audio_root / slug / f"xc_{xc_id}.mp3"
+            elif lic in AUDIO_NC_TRAIN_LICENSES and nc_cnt < max_nc_per_taxon:
+                split = deterministic_split(f"xc_nc:{slug}:{xc_id}")
                 nc_cnt += 1
+                is_nc_flag = "true"
+                dest = audio_nc_root / slug / f"xc_{xc_id}.mp3"
             else:
                 continue
 
-            dest = audio_root / slug / f"xc_{xc_id}.mp3"
+            author = str(rec.get("rec") or "unknown").strip() or "unknown"
+            page_url = f"https://xeno-canto.org/{xc_id}"
             meta = {
                 "taxon_slug": slug,
                 "split": split,
                 "source": "xeno-canto",
-                "record_id": f"XC{xc_id}",
+                "record_id": rid,
                 "url": file_url,
+                "page_url": page_url,
                 "license": lic,
-                "attribution": f"XC{xc_id} {rec.get('rec', 'unknown')} ({lic})",
+                "author": author,
+                "attribution": f"{rid} {author} ({lic})",
+                "is_nc": is_nc_flag,
                 "sample_weight": "1.0",
                 "local_path": str(dest),
                 "sha256": "",
@@ -648,26 +681,34 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
                         continue
                     m_url = m.get("identifier") or ""
                     m_lic = normalize_license(str(m.get("license") or lic))
-                    if not m_url:
+                    if not m_url or not m_lic or "nd" in m_lic:
                         continue
                     if m_lic in AUDIO_TRAIN_LICENSES and open_cnt < max_per_taxon:
                         split = deterministic_split(f"gbifsnd:{slug}:{occ_key}")
                         open_cnt += 1
-                    elif m_lic in AUDIO_EVAL_NC_LICENSES and nc_cnt < max_nc_eval:
-                        split = "eval"
+                        is_nc_flag = "false"
+                        dest_root = audio_root
+                    elif m_lic in AUDIO_NC_TRAIN_LICENSES and nc_cnt < max_nc_per_taxon:
+                        split = deterministic_split(f"gbifsnd_nc:{slug}:{occ_key}")
                         nc_cnt += 1
+                        is_nc_flag = "true"
+                        dest_root = audio_nc_root
                     else:
                         continue
                     ext = Path(urllib.parse.urlparse(m_url).path).suffix or ".mp3"
-                    dest = audio_root / slug / f"gbif_{occ_key}{ext}"
+                    dest = dest_root / slug / f"gbif_{occ_key}{ext}"
+                    rec_by = str(occ.get("recordedBy") or "unknown").strip() or "unknown"
                     meta = {
                         "taxon_slug": slug,
                         "split": split,
                         "source": "gbif_sound",
                         "record_id": f"gbif:{occ_key}",
                         "url": m_url,
+                        "page_url": f"https://www.gbif.org/occurrence/{occ_key}",
                         "license": m_lic,
-                        "attribution": f"GBIF #{occ_key} {occ.get('recordedBy', '')} ({m_lic})",
+                        "author": rec_by,
+                        "attribution": f"GBIF #{occ_key} {rec_by} ({m_lic})",
+                        "is_nc": is_nc_flag,
                         "sample_weight": "1.0",
                         "local_path": str(dest),
                         "sha256": "",
@@ -694,14 +735,18 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
                 continue
             split = deterministic_split(f"ruido:{xc_id}")
             dest = audio_root / "__ruido_otros__" / f"xc_{xc_id}.mp3"
+            author = str(rec.get("rec") or "unknown").strip() or "unknown"
             meta = {
                 "taxon_slug": "__ruido_otros__",
                 "split": split,
                 "source": "xeno-canto_otros",
                 "record_id": f"XC{xc_id}",
                 "url": file_url,
+                "page_url": f"https://xeno-canto.org/{xc_id}",
                 "license": lic,
-                "attribution": f"XC{xc_id} {rec.get('rec', 'unknown')} ({lic})",
+                "author": author,
+                "attribution": f"XC{xc_id} {author} ({lic})",
+                "is_nc": "false",
                 "sample_weight": "1.0",
                 "local_path": str(dest),
                 "sha256": "",
@@ -736,8 +781,11 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
         "source",
         "record_id",
         "url",
+        "page_url",
         "license",
+        "author",
         "attribution",
+        "is_nc",
         "sample_weight",
         "local_path",
         "sha256",
@@ -747,7 +795,47 @@ def harvest_audio(max_per_taxon: int = 20, max_nc_eval: int = 6) -> Path:
         writer.writeheader()
         writer.writerows(manifest_rows)
 
-    print(f"Audio dataset harvested: {len(manifest_rows)} verified clips -> {out_csv}")
+    credits_csv = DATA_DIR / "audio_credits.csv"
+    credit_fields = [
+        "taxon_slug",
+        "scientific_name",
+        "record_id",
+        "source",
+        "license",
+        "author",
+        "url",
+        "is_nc",
+    ]
+    credit_rows: list[dict[str, str]] = []
+    seen_credits: set[tuple[str, str]] = set()
+    for mr in sorted(manifest_rows, key=lambda x: (x["taxon_slug"], x["record_id"])):
+        if mr["taxon_slug"] == "__ruido_otros__" or mr["split"] == "eval":
+            continue
+        key = (mr["taxon_slug"], mr["record_id"])
+        if key in seen_credits:
+            continue
+        seen_credits.add(key)
+        credit_rows.append(
+            {
+                "taxon_slug": mr["taxon_slug"],
+                "scientific_name": slug_to_sci.get(mr["taxon_slug"], mr["taxon_slug"]),
+                "record_id": mr["record_id"],
+                "source": mr["source"],
+                "license": mr["license"].upper(),
+                "author": mr["author"],
+                "url": mr.get("page_url") or mr["url"],
+                "is_nc": mr["is_nc"],
+            }
+        )
+    with credits_csv.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=credit_fields)
+        writer.writeheader()
+        writer.writerows(credit_rows)
+
+    print(
+        f"Audio dataset harvested: {len(manifest_rows)} verified clips -> {out_csv} "
+        f"({len(credit_rows)} credits -> {credits_csv})"
+    )
     return out_csv
 
 
