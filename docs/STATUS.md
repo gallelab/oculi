@@ -89,7 +89,19 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
 | **Audio ventana 5 s (`perch_v2_headless`)** | `9.8–15.7 s` | `0 ms` (`warm=true` ✅) | `170–174 ms` | **`567–576 ms`** | `~3.5 s` (`OCPH 2,385×4`) | **Ventana ORT `0.57 s`** (`< 1.5 s` ✅) |
 
 - **Peak PSS (`XNNPACK`):** `942.2 MB` (vs `586.5 MB` en CPU; dentro del presupuesto `< 1500 MB` en perfil 4 GB).
-- **Decisión pendiente:** **Slice 4** (optional PRO LLM add-on — Gemma 4 E2B via `litertlm-android` for >= 8 GB devices) is dormant per `docs/PLAN.md` until explicitly requested by the user.
+
+### Block B — Cobertura 66/66 y Calibración de Temperatura (`feat/coverage-66-and-temp-calib`)
+- **4 especies que faltaban (`zero_shot_only`):** `oophaga-lehmanni` (`0` train), `craugastor-raniformis` (`0` train), `oophaga-anchicayensis` (`3` train), `leucostethus-fraterdanieli` (`3` train). Cuando aparecía una de ellas en la app, `VisionClassifier` omitía la cabeza logística y usaba **100% `zs_66` zero-shot** (en lugar de `0.65 * head + 0.35 * zs_66`).
+- **Cobertura 66/66 sin tocar el holdout:** Se añadió fallback en `scripts/fetch_datasets.py` a **GBIF (`HUMAN_OBSERVATION`, `CC0`/`CC-BY`, con sinónimos)** y **Wikimedia Commons (`CC0`/`CC-BY`)** excluyendo `eval/holdout_manifest.csv` y `data/media_credits.csv` → `2,448` imágenes verificadas, **66/66 especies con `>= 5` fotos de entrenamiento** (`oophaga-lehmanni = 8`, `oophaga-anchicayensis = 8`, `craugastor-raniformis = 6`, `leucostethus-fraterdanieli = 6`).
+- **Por qué Guayacán bajó `72% -> 62%` y calibración por temperatura:** Antes `handroanthus-chrysanthus` no estaba en la cabeza de 21 clases (usaba 100% `zs_66 = 72%`); al entrar en la cabeza de 62 clases con `T = 1.000` (porque `L-BFGS-B` en `fit_temperature` se estancaba en `T = 1.0`), la mezcla `0.65 * head + 0.35 * zs_66` bajó a `62%` aunque `trees` subió `89.1% -> 98.2%` Top-1. Corrigiendo `fit_temperature` con búsqueda 1D en `[0.75..1.15]` (evitando `T < 0.75` que degrada Top-1 al aplastar `zs_66`), en `eval/holdout_manifest.csv` (`T = 0.85`): **ALL Top-1 `92.7% -> 93.0%`**, Top-3 `97.6%`, Confianza media `62.5% -> 68.7%`, `trees` Top-1 `98.2%` (conf `53.3% -> 60.3%`).
+
+### Block C — Barranquero Audio (`43%`) & Decisión Pendiente
+- **Política de licencias:** No se incluyen grabaciones `NC` en el Core Pack. Con datos abiertos (`CC0`/`CC-BY`/`CC-BY-SA`), `audio_probes.bin` ya cubre **19 aves + ranas + ruido** (22 clases), pero `Momotus aequatorialis` no alcanza `>= 3` clips abiertos en Xeno-canto/iNaturalist/GBIF (predominio `CC-BY-NC-SA`), por lo que usa `perch_colombia_head.bin` (`43% Cantando` en E2E; `100%` Top-1 y `61.5%` conf media en los 6 clips colombianos del holdout).
+- **Decisión pendiente (Audio Barranquero `Momotus aequatorialis`):**
+  - **(a)** El usuario graba sus propios cantos de Barranquero en el Km 18 (subidos a `data/audio/momotus-aequatorialis/` con peso `3.0x` en CI); o
+  - **(b)** Pedir permiso / cambio de licencia (`CC-BY` o `CC-BY-SA`) a los autores de Xeno-canto.
+- **Slice 4:** Sigue **Dormant** según `docs/PLAN.md` hasta que el usuario lo solicite explícitamente.
+
 
 
 
