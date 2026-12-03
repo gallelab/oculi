@@ -854,7 +854,7 @@ class OculiE2ETest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(sNcNotice, substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("BioCAP", substring = true).assertExists()
+        composeRule.onNodeWithText("Third-Party Licenses", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(sAudioCredits, substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(sCredits, substring = true).performClick()
         composeRule.waitForIdle()
