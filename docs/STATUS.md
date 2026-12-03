@@ -42,7 +42,7 @@ Last updated: `2026-12-02T21:40:00Z`
   - `aglaiocercus-coelestis`: Top-1 `60% -> 80%` (conf `43.8% -> 54.5%`)
   - `syagrus-sancona`: Top-1 `80% -> 100%`
   - `aglaiocercus-kingii`: `40% -> 40%` (conf `33.6% -> 40.0%`), `baryphthengus-martii`: `60% -> 60%` (conf `46.7% -> 51.8%`), `zenaida-auriculata`: `80% -> 80%` (conf `56.4% -> 71.6%`), `pepsis`: `80% -> 80%` (conf `61.5% -> 74.2%`), `oophaga-anchicayensis`: `40% -> 40%`, `leucostethus-fraterdanieli`: `80% -> 80%` (0 regressions).
-- **Merged:** PR #15 (`feat/improve-worst10-vision` -> `main`, `bd11148`); `export-models.yml` (`mode=retrain_heads`, run `46988761914`) triggered in CI.
+- **Merged:** PR #15 (`feat/improve-worst10-vision` -> `main`, `bd11148`); initial `export-models.yml` run `46988761914` failed in Job 4 (`PRO Core Pack > 1 GB` due to `fp32` fallback), fixed in PR #18 & PR #19 and succeeded in run `47025280893`.
 
 ### Block 3 — Audio Confidence & Separate Xeno-canto Audio Holdout (`feat/improve-audio-holdout`)
 - **Root Cause:** `scripts/fetch_datasets.py` queried Xeno-canto without license filters, so 228/235 audio rows were `cc-by-nc-sa`/`cc-by-nc` (`eval`) and 37/42 vocal taxa had 0 `train` clips (`momotus-aequatorialis` had 0 open-license train clips). Additionally, `scripts/export_audio.py` excluded birds from `audio_probes.bin` (`OCAP v1`), leaving `Momotus aequatorialis` diluted over 2,385 Colombia species (`43.4%` on `barranquero_test.wav` despite raw Perch logit `10.455`).
@@ -70,7 +70,15 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
 | `red_night_mode` | `5.9 s` / `6.0 s` | `398.8 MB` / `395.8 MB` | `93.6 MB` |
 
 - **Peak PSS:** **`584.2 MB`** (well within the 4 GB device budget; `ModelManager` single-session rule confirmed by native heap dropping from `380.2 MB` -> `90.4 MB` when switching from BioCAP to Perch).
-- **Next Step (`docs/PLAN.md`):** Slices 0, 1, 2, and 3 are all merged and verified. Merge `slice-0/models-and-manifest` PR once `export-models.yml` (`46988761914`) completes to ship the retrained Block 2/3 vision & audio heads.
+
+### Core Pack Republication & Node 24 CI Update (`PR #18`, `PR #19`, `PR #20`)
+- **CI Fixes (`PR #18`, `PR #19`):** Updated `retrain_heads_incremental.py` to reuse the existing SHA-pinned ONNX backbones from `Juangalle/oculi-models` (keeping `vision_pro_fp16.onnx` at `580.16 MB` and PRO total at `987.15 MB < 1 GB`), updated GitHub Actions to Node 24-compatible versions (`checkout@v5`, `setup-java@v5`, `setup-python@v6`, `upload-artifact@v5`, `download-artifact@v5`, `github-script@v8`), and added `verifyDownloadedModelsMatchManifest()` in `OculiE2ETest.kt` to assert SHA-256 parity on the emulator.
+- **Published Core Pack (`export-models.yml` run `47025280893`, `PR #20`):**
+  - **HF Revision:** `Juangalle/oculi-models` @ `9b87582e3e6b56c2d56c9b013b77521c9b1418df`
+  - **Sizes:** BASIC = `252.13 MB` (`<= 300 MB`), PRO = `987.15 MB` (`< 1000 MB`)
+  - **Updated Heads:** `vision_head_basic.bin` (`64,784 B`, 62/66 clases, SHA `3173afa36b7ac5a3...`), `vision_head_pro.bin` (`97,040 B`, SHA `2354c789d6641b29...`), `audio_probes.bin` (`67,686 B`, 22 clases incluyendo 19 aves, SHA `2266a640016808b8...`)
+  - **Verified on Emulator (`e2e.yml` run `47036254513`):** `OculiManifestCheck` confirmó coincidencia exacta de SHA-256 en el emulador (`en-US` y `es-CO`) para `vision_head_basic` y `audio_local_probes`; `Guayacán amarillo` = **`62% Identificado`** (con 62/66 especies en cabeza); `Barranquero andino` = **`43% Cantando`** (`momotus-aequatorialis` no alcanzó `>= 3` grabaciones CC0/CC-BY/CC-BY-SA en Xeno-canto por predominio de `CC-BY-NC-SA`, por lo que usa `perch_colombia_head.bin`); **Peak PSS = `586.5 MB`**.
 - **Decisión pendiente:** **Slice 4** (optional PRO LLM add-on — Gemma 4 E2B via `litertlm-android` for >= 8 GB devices) is dormant per `docs/PLAN.md` until explicitly requested by the user.
+
 
 
