@@ -76,7 +76,8 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
 - **Published Core Pack (`export-models.yml` run `47025280893`, `PR #20`):**
   - **HF Revision:** `Juangalle/oculi-models` @ `9b87582e3e6b56c2d56c9b013b77521c9b1418df`
   - **Sizes:** BASIC = `252.13 MB` (`<= 300 MB`), PRO = `987.15 MB` (`< 1000 MB`)
-  - **Updated Heads:** `vision_head_basic.bin` (`64,784 B`, SHA `3173afa36b7ac5a3...`), `vision_head_pro.bin` (`97,040 B`, SHA `2354c789d6641b29...`), `audio_probes.bin` (`67,686 B`, 22 classes, SHA `2266a640016808b8...`)
+  - **Updated Heads:** `vision_head_basic.bin` (`64,784 B`, 62/66 clases, SHA `3173afa36b7ac5a3...`), `vision_head_pro.bin` (`97,040 B`, SHA `2354c789d6641b29...`), `audio_probes.bin` (`67,686 B`, 22 clases incluyendo 19 aves, SHA `2266a640016808b8...`)
+  - **Verified on Emulator (`e2e.yml` run `47036254513`):** `OculiManifestCheck` confirmó coincidencia exacta de SHA-256 en el emulador (`en-US` y `es-CO`) para `vision_head_basic` y `audio_local_probes`; `Guayacán amarillo` = **`62% Identificado`** (con 62/66 especies en cabeza); `Barranquero andino` = **`43% Cantando`** (`momotus-aequatorialis` no alcanzó `>= 3` grabaciones CC0/CC-BY/CC-BY-SA en Xeno-canto por predominio de `CC-BY-NC-SA`, por lo que usa `perch_colombia_head.bin`); **Peak PSS = `586.5 MB`**.
 - **Decisión pendiente:** **Slice 4** (optional PRO LLM add-on — Gemma 4 E2B via `litertlm-android` for >= 8 GB devices) is dormant per `docs/PLAN.md` until explicitly requested by the user.
 
 
