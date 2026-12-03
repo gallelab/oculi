@@ -28,6 +28,7 @@ import org.gallelab.oculi.ui.download.CorePackScreen
 import org.gallelab.oculi.ui.ficha.ChecklistScreen
 import org.gallelab.oculi.ui.ficha.FichaScreen
 import org.gallelab.oculi.ui.photoid.PhotoIdScreen
+import org.gallelab.oculi.ui.settings.AboutScreen
 import org.gallelab.oculi.ui.settings.SettingsScreen
 import org.gallelab.oculi.ui.soundid.SoundIdScreen
 import org.gallelab.oculi.ui.tier.TierSelectionScreen
@@ -37,6 +38,7 @@ private object OculiRoutes {
     const val PACKS = "packs"
     const val TIER = "tier"
     const val DIAGNOSTICS = "diagnostics"
+    const val ABOUT = "about"
     const val PREVIEW_LISTENING = "preview/listening"
     const val PREVIEW_NIGHT_AUDIO = "preview/night_audio"
 }
@@ -163,6 +165,12 @@ fun OculiRoot(
                     },
                     onOpenListeningPreview = { navController.navigate(OculiRoutes.PREVIEW_LISTENING) },
                     onOpenNightAudioPreview = { navController.navigate(OculiRoutes.PREVIEW_NIGHT_AUDIO) },
+                    onOpenAbout = { navController.navigate(OculiRoutes.ABOUT) },
+                )
+            }
+            composable(OculiRoutes.ABOUT) {
+                AboutScreen(
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(OculiRoutes.PACKS) {

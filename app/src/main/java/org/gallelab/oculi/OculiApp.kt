@@ -60,6 +60,7 @@ data class ResolvedAudioArtifacts(
 }
 
 class OculiApp : Application() {
+    val appCreatedElapsedMs: Long = android.os.SystemClock.elapsedRealtime()
     lateinit var preferences: AppPreferences
         private set
     lateinit var checklistRepository: ChecklistRepository

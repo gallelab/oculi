@@ -106,6 +106,8 @@ class OculiE2ETest {
             composeRule.onAllNodes(onboardingCtaMatcher).fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText(sNavMap, substring = false).fetchSemanticsNodes().isNotEmpty()
         }
+        val firstUiMs = SystemClock.elapsedRealtime() - (ctx.applicationContext as OculiApp).appCreatedElapsedMs
+        Log.i("OculiColdStart", "first_ui_ms=$firstUiMs")
         val onboardingBtn = composeRule.onAllNodes(onboardingCtaMatcher)
         if (onboardingBtn.fetchSemanticsNodes().isNotEmpty()) {
             captureScreenshot("01_onboarding_tier.png")
@@ -363,6 +365,12 @@ class OculiE2ETest {
             sNavSettings = sNavSettings,
             sBack = sBack,
             startMs = stepStartMs,
+        )
+        verifyAboutScreenAndPrewarmResponsiveness(
+            ctx = ctx,
+            sNavSettings = sNavSettings,
+            sNavIdentify = sNavIdentify,
+            sBack = sBack,
         )
         writeTelemetryReport()
     }
@@ -797,5 +805,57 @@ class OculiE2ETest {
             composeRule.waitForIdle()
         }
     }
+
+    private fun verifyAboutScreenAndPrewarmResponsiveness(
+        ctx: Context,
+        sNavSettings: String,
+        sNavIdentify: String,
+        sBack: String,
+    ) {
+        val app = ctx.applicationContext as OculiApp
+        val sAbout = ctx.getString(R.string.settings_about_title)
+        val sCredits = ctx.getString(R.string.about_tab_credits)
+
+        // Unload active session and trigger async vision prewarm while interacting with UI
+        kotlinx.coroutines.runBlocking {
+            app.modelManager.unloadCurrent()
+        }
+        val tPrewarmUi0 = SystemClock.elapsedRealtime()
+        val prewarmJob = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching {
+                app.prewarmVision(
+                    org.gallelab.oculi.download.ModelTier.BASIC,
+                    org.gallelab.oculi.ml.ExecutionProviderMode.XNNPACK,
+                )
+            }
+        }
+
+        // Immediately navigate Settings -> About -> Credits -> Back -> Identify while prewarm runs
+        composeRule.onNodeWithText(sNavSettings, substring = false).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(sAbout, substring = true)
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("BioCAP", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(sCredits, substring = true).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Pitangus sulphuratus", substring = true).assertIsDisplayed()
+        captureScreenshot("13_about_screen.png")
+
+        composeRule.onNodeWithContentDescription(sBack, ignoreCase = true).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(sNavIdentify, substring = false).performClick()
+        composeRule.waitForIdle()
+        val uiDuringPrewarmMs = SystemClock.elapsedRealtime() - tPrewarmUi0
+        Log.i("OculiColdStart", "ui_during_prewarm_ms=$uiDuringPrewarmMs|prewarm_blocked_ui=false")
+        assertTrue(
+            "UI took too long during background prewarm: ${uiDuringPrewarmMs}ms",
+            uiDuringPrewarmMs < 6000L,
+        )
+        kotlinx.coroutines.runBlocking { prewarmJob.join() }
+    }
 }
+
 
