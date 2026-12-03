@@ -12,8 +12,8 @@ data class SessionConfig(
     val modelId: String,
     val tier: ModelTier,
     val modelPath: String,
-    val epMode: ExecutionProviderMode = ExecutionProviderMode.CPU,
-    val intraOpThreads: Int = 4,
+    val epMode: ExecutionProviderMode = ExecutionProviderMode.XNNPACK,
+    val intraOpThreads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
     val cpuMemArenaEnabled: Boolean = false, // Always false per Oculi guardrail
 )
 
@@ -125,13 +125,28 @@ class AndroidOrtSessionFactory : SessionFactory {
         val file = File(config.modelPath)
         require(file.exists()) { "Model file does not exist: ${config.modelPath}" }
 
+        val threads = config.intraOpThreads.coerceIn(1, 6)
         val env = OrtEnvironment.getEnvironment()
         val options = OrtSession.SessionOptions().apply {
             setCPUArenaAllocator(false)
-            setIntraOpNumThreads(config.intraOpThreads.coerceIn(1, 4))
+            setIntraOpNumThreads(threads)
+            setInterOpNumThreads(1)
             setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            if (config.epMode == ExecutionProviderMode.XNNPACK) {
-                addXnnpack(mapOf("intra_op_num_threads" to config.intraOpThreads.coerceIn(1, 4).toString()))
+            when (config.epMode) {
+                ExecutionProviderMode.XNNPACK -> {
+                    runCatching {
+                        addXnnpack(mapOf("intra_op_num_threads" to threads.toString()))
+                    }
+                }
+                ExecutionProviderMode.NNAPI -> {
+                    val nnapiOk = runCatching { addNnapi() }.isSuccess
+                    if (!nnapiOk) {
+                        runCatching {
+                            addXnnpack(mapOf("intra_op_num_threads" to threads.toString()))
+                        }
+                    }
+                }
+                ExecutionProviderMode.CPU -> Unit
             }
         }
         val session = try {

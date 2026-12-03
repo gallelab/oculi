@@ -1,6 +1,11 @@
 package org.gallelab.oculi
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.gallelab.oculi.data.AppPreferences
 import org.gallelab.oculi.data.ChecklistRepository
 import org.gallelab.oculi.data.FichaRepository
@@ -17,6 +22,7 @@ import org.gallelab.oculi.export.EBirdCsvExporter
 import org.gallelab.oculi.ml.AudioProbesData
 import org.gallelab.oculi.ml.BinaryModelLoaders
 import org.gallelab.oculi.ml.DiagnosticsRunner
+import org.gallelab.oculi.ml.ExecutionProviderMode
 import org.gallelab.oculi.ml.GoldenSelfTestRunner
 import org.gallelab.oculi.ml.ModelManager
 import org.gallelab.oculi.ml.OrtVisionEncoder
@@ -26,6 +32,7 @@ import org.gallelab.oculi.ml.ProtopnetHeadData
 import org.gallelab.oculi.ml.TextEmbeddingsData
 import org.gallelab.oculi.ml.VisionHeadData
 import org.gallelab.oculi.qa.IntentRouter
+import java.util.concurrent.ConcurrentHashMap
 
 data class ResolvedVisionArtifacts(
     val backbonePath: String?,
@@ -104,6 +111,47 @@ class OculiApp : Application() {
         personalPrototypeStore = PersonalPrototypeStore(
             java.io.File(noBackupFilesDir, "personal_prototypes"),
         )
+        appScope.launch(Dispatchers.IO) {
+            runCatching {
+                val settings = preferences.settingsFlow.first()
+                prewarmVision(settings.selectedTier, settings.preferredEp)
+            }
+        }
+    }
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val visionCache = ConcurrentHashMap<ModelTier, ResolvedVisionArtifacts>()
+    private val audioCache = ConcurrentHashMap<ModelTier, ResolvedAudioArtifacts>()
+
+    fun invalidateArtifactCaches() {
+        visionCache.clear()
+        audioCache.clear()
+    }
+
+    suspend fun prewarmVision(tier: ModelTier, epMode: ExecutionProviderMode) {
+        val resolved = resolveVisionArtifacts(tier)
+        val path = resolved.backbonePath ?: return
+        runCatching {
+            modelManager.prewarm(
+                modelId = "vision_${tier.id}",
+                tier = tier,
+                modelPath = path,
+                epMode = epMode,
+            )
+        }
+    }
+
+    suspend fun prewarmAudio(tier: ModelTier, epMode: ExecutionProviderMode) {
+        val resolved = resolveAudioArtifacts(tier)
+        val path = resolved.backbonePath ?: return
+        runCatching {
+            modelManager.prewarm(
+                modelId = "perch_audio_${tier.id}",
+                tier = tier,
+                modelPath = path,
+                epMode = epMode,
+            )
+        }
     }
 
     fun currentManifest(): ModelsManifest? =
@@ -113,6 +161,7 @@ class OculiApp : Application() {
      * Resolves vision model + head + text embeddings strictly for [tier], never mixing across tiers.
      */
     fun resolveVisionArtifacts(tier: ModelTier): ResolvedVisionArtifacts {
+        visionCache[tier]?.takeIf { it.isReady }?.let { return it }
         val manifest = currentManifest() ?: return ResolvedVisionArtifacts(null, null, null)
         val suffix = tier.id // "basic" or "pro"
 
@@ -132,17 +181,22 @@ class OculiApp : Application() {
         } else {
             null
         }
-        return ResolvedVisionArtifacts(
+        val resolved = ResolvedVisionArtifacts(
             backbonePath = backboneFile?.absolutePath,
             head = head,
             textEmbeddings = text,
         )
+        if (resolved.isReady) {
+            visionCache[tier] = resolved
+        }
+        return resolved
     }
 
     /**
      * Resolves Perch audio backbone, Colombia ProtoPNet head (BASIC), local probes, and Perch map metadata.
      */
     fun resolveAudioArtifacts(tier: ModelTier): ResolvedAudioArtifacts {
+        audioCache[tier]?.takeIf { it.isReady }?.let { return it }
         val manifest = currentManifest()
         val suffix = tier.id // "basic" or "pro"
         val backboneFile = manifest?.let { corePackManager.resolveById(it, "audio_backbone_$suffix") }
@@ -164,13 +218,17 @@ class OculiApp : Application() {
             }
         }.getOrNull()
 
-        return ResolvedAudioArtifacts(
+        val resolved = ResolvedAudioArtifacts(
             tier = tier,
             backbonePath = backboneFile?.absolutePath,
             protopnetHead = protopnetHead,
             audioProbes = audioProbes,
             perchMapMeta = perchMapMeta,
         )
+        if (resolved.isReady) {
+            audioCache[tier] = resolved
+        }
+        return resolved
     }
 
     override fun onTerminate() {
