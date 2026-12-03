@@ -50,11 +50,8 @@
 -keep class * extends androidx.work.CoroutineWorker { *; }
 -keep class androidx.tracing.** { *; }
 -keep class androidx.test.** { *; }
--keep class kotlin.Lazy* { *; }
--keep class kotlin.collections.** { *; }
--keep class kotlin.text.** { *; }
--keep class kotlin.jvm.functions.** { *; }
--keep class kotlin.coroutines.** { *; }
+-keep class androidx.compose.ui.test.** { *; }
+-keep class kotlin.** { *; }
 -keep class kotlinx.coroutines.** { *; }
 -keep class androidx.compose.ui.semantics.** { *; }
 -keep class org.gallelab.oculi.OculiApp { *; }
