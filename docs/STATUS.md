@@ -102,6 +102,10 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
   - **(b)** Pedir permiso / cambio de licencia (`CC-BY` o `CC-BY-SA`) a los autores de Xeno-canto.
 - **Slice 4:** Sigue **Dormant** según `docs/PLAN.md` hasta que el usuario lo solicite explícitamente.
 
-
-
-
+### Publicación Core Pack 66/66 (`export-models.yml` run `47122335255`, `PR #23`)
+- **Hugging Face Core Pack (`Juangalle/oculi-models`):** Commit [`e37d77b0687b5251f163ecd26b9d53ea948eab28`](https://huggingface.co/Juangalle/oculi-models/commit/e37d77b0687b5251f163ecd26b9d53ea948eab28) (`BASIC = 252.13 MB`, `PRO = 987.16 MB`).
+- **Cabezas actualizadas en `app/src/main/assets/models_manifest.json`:** `vision_head_basic` (SHA `ec0649339a20cc14...`), `vision_head_pro` (SHA `728ec77e1803...`), `audio_local_probes` (SHA `f9c54cd7a1f2d5fe...`).
+- **Verificación E2E en emulador (`e2e.yml` run `47151183509`, `en-US` y `es-CO`):**
+  - `OculiManifestCheck` confirmó coincidencia exacta de SHA-256 contra `e37d77b0687b5251f163ecd26b9d53ea948eab28` para `vision_head_basic` y `audio_local_probes`.
+  - **Guayacán amarillo (`Handroanthus chrysanthus`):** **`78% Identificado`** (subió desde `62%` tras calibración de temperatura y cobertura 66/66).
+  - **Barranquero andino (`Momotus aequatorialis`):** **`43% Cantando`** (`Perch 562–664 ms/ventana`, `audio_file = 796–902 ms`).
