@@ -708,36 +708,36 @@ class OculiE2ETest {
         )
         val ktMs = SystemClock.elapsedRealtime() - tKt0
 
-        val cfg = org.gallelab.oculi.ml.SessionConfig(
-            modelId = "protopnet_parity",
-            tier = org.gallelab.oculi.download.ModelTier.BASIC,
-            modelPath = onnxFile.absolutePath,
-            epMode = org.gallelab.oculi.ml.ExecutionProviderMode.XNNPACK,
-            intraOpThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
-            cpuMemArenaEnabled = false,
-        )
-        val handle = org.gallelab.oculi.ml.OrtSessionHandle.open(cfg)
         try {
-            // Warmup + timed run
-            handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()))
-            val tOrt0 = SystemClock.elapsedRealtime()
-            val logitsOrt = handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()))["logits"]
-                ?: error("Missing 'logits' output from protopnet_parity")
-            val ortMs = SystemClock.elapsedRealtime() - tOrt0
+            kotlinx.coroutines.runBlocking {
+                app.modelManager.withModel(
+                    modelId = "protopnet_parity",
+                    tier = org.gallelab.oculi.download.ModelTier.BASIC,
+                    modelPath = onnxFile.absolutePath,
+                    epMode = org.gallelab.oculi.ml.ExecutionProviderMode.XNNPACK,
+                ) { handle ->
+                    // Warmup + timed run
+                    handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()))
+                    val tOrt0 = SystemClock.elapsedRealtime()
+                    val logitsOrt = handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()))["logits"]
+                        ?: error("Missing 'logits' output from protopnet_parity")
+                    val ortMs = SystemClock.elapsedRealtime() - tOrt0
 
-            assertTrue("Logit length mismatch: kt=${logitsKt.size} vs ort=${logitsOrt.size}", logitsKt.size == logitsOrt.size)
-            var maxDiff = 0f
-            for (i in logitsKt.indices) {
-                val d = kotlin.math.abs(logitsKt[i] - logitsOrt[i])
-                if (d > maxDiff) maxDiff = d
+                    assertTrue("Logit length mismatch: kt=${logitsKt.size} vs ort=${logitsOrt.size}", logitsKt.size == logitsOrt.size)
+                    var maxDiff = 0f
+                    for (i in logitsKt.indices) {
+                        val d = kotlin.math.abs(logitsKt[i] - logitsOrt[i])
+                        if (d > maxDiff) maxDiff = d
+                    }
+                    Log.i(
+                        "OculiProtopnetParity",
+                        "classes=${head.numClasses}|protos=${head.numPrototypes}|kotlin_ms=$ktMs|onnx_xnnpack_ms=$ortMs|max_abs_diff=$maxDiff",
+                    )
+                    assertTrue("ProtoPNet ONNX parity error too high: max_abs_diff=$maxDiff >= 1e-3", maxDiff < 1e-3f)
+                }
+                app.modelManager.unloadCurrent()
             }
-            Log.i(
-                "OculiProtopnetParity",
-                "classes=${head.numClasses}|protos=${head.numPrototypes}|kotlin_ms=$ktMs|onnx_xnnpack_ms=$ortMs|max_abs_diff=$maxDiff",
-            )
-            assertTrue("ProtoPNet ONNX parity error too high: max_abs_diff=$maxDiff >= 1e-3", maxDiff < 1e-3f)
         } finally {
-            handle.close()
             onnxFile.delete()
         }
     }
