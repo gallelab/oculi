@@ -839,8 +839,10 @@ class OculiE2ETest {
         }
 
         // Immediately navigate Settings -> About -> Credits -> Back -> Identify while prewarm runs
-        composeRule.onNodeWithText(sNavSettings, substring = false).performClick()
-        composeRule.waitForIdle()
+        if (composeRule.onAllNodesWithText(sAbout, substring = true).fetchSemanticsNodes().isEmpty()) {
+            composeRule.onAllNodesWithText(sNavSettings, substring = false).onFirst().performClick()
+            composeRule.waitForIdle()
+        }
         composeRule.onNodeWithText(sAbout, substring = true)
             .performScrollTo()
             .performClick()
