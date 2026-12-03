@@ -50,7 +50,7 @@ jobs:
     outputs:
       effective_mode: ${{ steps.mode_step.outputs.effective_mode }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Determine effective pipeline mode
         id: mode_step
@@ -78,7 +78,7 @@ jobs:
           exit "$missing"
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -120,7 +120,7 @@ jobs:
             --max-audio-per-taxon 16
 
       - name: Upload datasets, manifests & map artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: slice0-stage1-data-and-maps
           retention-days: 3
@@ -140,10 +140,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -156,7 +156,7 @@ jobs:
           pip install -r requirements-ci.txt
 
       - name: Download Stage 1 datasets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: slice0-stage1-data-and-maps
           path: .
@@ -177,7 +177,7 @@ jobs:
           python scripts/train_vision_heads.py --vision-dir build_artifacts/vision
 
       - name: Upload vision artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: slice0-stage2-vision
           retention-days: 3
@@ -190,10 +190,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -208,7 +208,7 @@ jobs:
           pip install -r requirements-ci.txt
 
       - name: Download Stage 1 datasets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: slice0-stage1-data-and-maps
           path: .
@@ -224,7 +224,7 @@ jobs:
             --out-dir build_artifacts/audio
 
       - name: Upload audio artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: slice0-stage3-audio
           retention-days: 3
@@ -241,10 +241,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -259,21 +259,21 @@ jobs:
           pip install -r requirements-ci.txt
 
       - name: Download Stage 1 artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: slice0-stage1-data-and-maps
           path: .
 
       - name: Download Stage 2 vision artifacts (full mode)
         if: needs.prepare-and-map.outputs.effective_mode == 'full'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: slice0-stage2-vision
           path: build_artifacts/vision
 
       - name: Download Stage 3 audio artifacts (full mode)
         if: needs.prepare-and-map.outputs.effective_mode == 'full'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: slice0-stage3-audio
           path: build_artifacts/audio

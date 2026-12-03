@@ -17,10 +17,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -36,7 +36,7 @@ jobs:
           --tests "org.gallelab.oculi.ui.StitchVisualSnapshotTest"
 
       - name: Set up Python & Playwright Chromium
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -49,7 +49,7 @@ jobs:
         run: python3 scripts/render_visual_diff.py
 
       - name: Upload side-by-side visual comparisons artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: stitch-visual-comparisons
           path: build/visual-diff/*.png
