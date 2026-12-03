@@ -109,3 +109,20 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
   - `OculiManifestCheck` confirmó coincidencia exacta de SHA-256 contra `e37d77b0687b5251f163ecd26b9d53ea948eab28` para `vision_head_basic` y `audio_local_probes`.
   - **Guayacán amarillo (`Handroanthus chrysanthus`):** **`78% Identificado`** (subió desde `62%` tras calibración de temperatura y cobertura 66/66).
   - **Barranquero andino (`Momotus aequatorialis`):** **`43% Cantando`** (`Perch 562–664 ms/ventana`, `audio_file = 796–902 ms`).
+
+### Block D — Cabeza ProtoPNet de Audio en ONNX (`OCPH v2`) + Estabilidad 4 GB (`perf/audio-head-and-mem-e2e`, `PR #24`)
+- **Optimizaciones:**
+  - [`ProtopnetOnnxBuilder.kt`](file:///home/antigravity/gallelab/oculi/app/src/main/java/org/gallelab/oculi/ml/ProtopnetOnnxBuilder.kt) convierte en streaming (`< 1 MB` heap Java) la cabeza `OCPH v2` (`2,385×4`) en un grafo ONNX opset 13 (`L2Norm -> Transpose -> MatMul -> ReduceMax -> Reshape -> Mul -> ReduceSum -> Add`) ejecutado con **XNNPACK**, liberando los `58.6 MB` de `prototypes` en heap Java.
+  - [`OrtSessionHandle.kt`](file:///home/antigravity/gallelab/oculi/app/src/main/java/org/gallelab/oculi/ml/OrtSessionHandle.kt): `session.intra_op.allow_spinning = 0` en XNNPACK para evitar contención entre el threadpool de ORT y el de XNNPACK.
+  - [`ModelManager.kt`](file:///home/antigravity/gallelab/oculi/app/src/main/java/org/gallelab/oculi/ml/ModelManager.kt) + [`OculiApp.kt`](file:///home/antigravity/gallelab/oculi/app/src/main/java/org/gallelab/oculi/OculiApp.kt): precarga conjunta de `perch_v2_headless.onnx` y `protopnet_head_v3.onnx`, descargando ambos al cambiar a Visión.
+- **Paridad `OCPH v2` (Kotlin vs ONNX XNNPACK, `e2e.yml` run `47171967978`):** `classes=2,385`, `protos=4`, `kotlin_ms = 3,450–3,456 ms` → **`onnx_xnnpack_ms = 95–104 ms`**, **`max_abs_diff = 2.15e-6`** (`< 1e-3` ✅); Barranquero `43% Cantando` sin pérdida de accuracy.
+- **Tabla End-to-End Real (emulador API 34 `x86_64` 4 GB):**
+
+| Flujo | Antes (CPU frío) | PR #21 (Kotlin `OCPH`) | Después (`PR #24`, ONNX XNNPACK) | Meta |
+| --- | --- | --- | --- | --- |
+| **Foto (`vision_basic_fp16`, caliente)** | `12.1–21.6 s` | `0.96–2.40 s` | `0.96–2.58 s` (`preprocess=195 ms`, `ort=824 ms`, `head=46 ms`) | `< 3.0 s` ✅ |
+| **Audio ventana 5 s (`perch_v2_headless` + `OCPH v2`)** | `9.8–15.7 s` | `4.4–5.4 s` (`ort=0.57 s`, `head=3.5–4.5 s`) | **`0.47 s`** (`decode=164 ms`, `load=0 ms`, `ort=201 ms`, `head=100 ms`) | **`< 1.5 s` ✅** |
+
+- **Estabilidad de Memoria en perfil 4 GB (`OculiTelemetry`, alternando Foto → Mapa → Audio ×2):**
+  - Pico en Foto (`XNNPACK`): `936.5 MB` PSS; alternando Foto → Mapa → Audio se mantuvo estable entre **`699.5–768.3 MB` PSS** (`< 1500 MB` presupuesto, sin OOM ni cierres).
+
