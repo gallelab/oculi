@@ -719,9 +719,10 @@ class OculiE2ETest {
         val handle = org.gallelab.oculi.ml.OrtSessionHandle.open(cfg)
         try {
             // Warmup + timed run
-            handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()), "logits")
+            handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()))
             val tOrt0 = SystemClock.elapsedRealtime()
-            val logitsOrt = handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()), "logits")
+            val logitsOrt = handle.runFloatTensor("x", spatial, longArrayOf(64L, head.dim.toLong()))["logits"]
+                ?: error("Missing 'logits' output from protopnet_parity")
             val ortMs = SystemClock.elapsedRealtime() - tOrt0
 
             assertTrue("Logit length mismatch: kt=${logitsKt.size} vs ort=${logitsOrt.size}", logitsKt.size == logitsOrt.size)

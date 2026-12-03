@@ -108,10 +108,9 @@ class PerchAudioClassifier(
                         val subLogits = if (auxSession != null) {
                             auxSession.runFloatTensor(
                                 inputName = "x",
-                                inputData = spatial,
+                                data = spatial,
                                 shape = longArrayOf(64L, protopnetHead.dim.toLong()),
-                                outputName = "logits",
-                            )
+                            )["logits"] ?: FloatArray(protopnetHead.numClasses)
                         } else if (protopnetHead.prototypes.isNotEmpty()) {
                             BinaryModelLoaders.computeProtopnetLogits(
                                 spatialEmbedding = spatial,

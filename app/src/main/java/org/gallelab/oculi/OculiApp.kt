@@ -29,6 +29,7 @@ import org.gallelab.oculi.ml.OrtVisionEncoder
 import org.gallelab.oculi.ml.PerchMapMeta
 import org.gallelab.oculi.ml.PersonalPrototypeStore
 import org.gallelab.oculi.ml.ProtopnetHeadData
+import org.gallelab.oculi.ml.ProtopnetOnnxBuilder
 import org.gallelab.oculi.ml.TextEmbeddingsData
 import org.gallelab.oculi.ml.VisionHeadData
 import org.gallelab.oculi.qa.IntentRouter
