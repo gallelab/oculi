@@ -52,14 +52,10 @@
 -keep class androidx.test.** { *; }
 -keep class androidx.lifecycle.** { *; }
 -keep class androidx.savedstate.** { *; }
--keep class androidx.compose.ui.test.** { *; }
--keep class androidx.compose.ui.platform.** { *; }
--keep class androidx.compose.ui.node.** { *; }
--keep class androidx.compose.ui.unit.** { *; }
+-keep class androidx.compose.ui.** { *; }
 -keep class androidx.compose.runtime.** { *; }
 -keep class kotlin.** { *; }
 -keep class kotlinx.coroutines.** { *; }
--keep class androidx.compose.ui.semantics.** { *; }
 -keep class org.gallelab.oculi.OculiApp { *; }
 -keep class org.gallelab.oculi.MainActivity { *; }
 -keep class org.gallelab.oculi.R$* { *; }
