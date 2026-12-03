@@ -821,12 +821,15 @@ class OculiE2ETest {
             app.modelManager.unloadCurrent()
         }
         val tPrewarmUi0 = SystemClock.elapsedRealtime()
-        val prewarmJob = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-            runCatching {
-                app.prewarmVision(
-                    org.gallelab.oculi.download.ModelTier.BASIC,
-                    org.gallelab.oculi.ml.ExecutionProviderMode.XNNPACK,
-                )
+        val exec = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val prewarmFuture = exec.submit {
+            kotlinx.coroutines.runBlocking {
+                runCatching {
+                    app.prewarmVision(
+                        org.gallelab.oculi.download.ModelTier.BASIC,
+                        org.gallelab.oculi.ml.ExecutionProviderMode.XNNPACK,
+                    )
+                }
             }
         }
 
@@ -854,7 +857,8 @@ class OculiE2ETest {
             "UI took too long during background prewarm: ${uiDuringPrewarmMs}ms",
             uiDuringPrewarmMs < 6000L,
         )
-        kotlinx.coroutines.runBlocking { prewarmJob.join() }
+        prewarmFuture.get()
+        exec.shutdown()
     }
 }
 
