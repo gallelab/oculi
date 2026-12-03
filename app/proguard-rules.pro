@@ -55,5 +55,7 @@
 -keep class kotlin.text.** { *; }
 -keep class kotlin.jvm.functions.** { *; }
 -keep class kotlin.coroutines.** { *; }
+-keep class kotlinx.coroutines.** { *; }
+-keep class androidx.compose.ui.semantics.** { *; }
 -keep class org.gallelab.oculi.OculiApp { *; }
 -keep class org.gallelab.oculi.MainActivity { *; }
