@@ -162,6 +162,7 @@ class OculiE2ETest {
         // =====================================================================
         enableAirplaneMode()
         verifyDownloadedModelsMatchManifest(ctx)
+        verifyProtopnetOnnxParity(ctx)
 
         // =====================================================================
         // (b) Map: Verify MapLibre loaded vector tiles (feature count > 0 at Km 18)
@@ -731,9 +732,12 @@ class OculiE2ETest {
                     }
                     Log.i(
                         "OculiProtopnetParity",
-                        "classes=${head.numClasses}|protos=${head.numPrototypes}|kotlin_ms=$ktMs|onnx_xnnpack_ms=$ortMs|max_abs_diff=$maxDiff",
+                        "classes=${head.numClasses}|protos=${head.numPrototypes}|kotlin_ms=$ktMs|onnx_xnnpack_ms=$ortMs|max_abs_diff=$maxDiff|kt0=${logitsKt[0]}|ort0=${logitsOrt[0]}|kt1=${logitsKt[1]}|ort1=${logitsOrt[1]}",
                     )
-                    assertTrue("ProtoPNet ONNX parity error too high: max_abs_diff=$maxDiff >= 1e-3", maxDiff < 1e-3f)
+                    assertTrue(
+                        "ProtoPNet ONNX parity error too high: max_abs_diff=$maxDiff >= 1e-3 (kt0=${logitsKt[0]}, ort0=${logitsOrt[0]})",
+                        maxDiff < 1e-3f,
+                    )
                 }
                 app.modelManager.unloadCurrent()
             }
