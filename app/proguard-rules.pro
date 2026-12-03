@@ -48,5 +48,7 @@
 # WorkManager & App entrypoints
 -keep class androidx.work.** { *; }
 -keep class * extends androidx.work.CoroutineWorker { *; }
+-keep class androidx.tracing.** { *; }
+-keep class androidx.test.** { *; }
 -keep class org.gallelab.oculi.OculiApp { *; }
 -keep class org.gallelab.oculi.MainActivity { *; }
