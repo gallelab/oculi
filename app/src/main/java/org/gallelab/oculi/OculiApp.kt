@@ -29,6 +29,7 @@ import org.gallelab.oculi.ml.OrtVisionEncoder
 import org.gallelab.oculi.ml.PerchMapMeta
 import org.gallelab.oculi.ml.PersonalPrototypeStore
 import org.gallelab.oculi.ml.ProtopnetHeadData
+import org.gallelab.oculi.ml.ProtopnetOnnxBuilder
 import org.gallelab.oculi.ml.TextEmbeddingsData
 import org.gallelab.oculi.ml.VisionHeadData
 import org.gallelab.oculi.qa.IntentRouter
@@ -47,6 +48,7 @@ data class ResolvedAudioArtifacts(
     val tier: ModelTier,
     val backbonePath: String?,
     val protopnetHead: ProtopnetHeadData?,
+    val protopnetOnnxPath: String? = null,
     val audioProbes: AudioProbesData?,
     val perchMapMeta: PerchMapMeta?,
 ) {
@@ -145,10 +147,12 @@ class OculiApp : Application() {
         val resolved = resolveAudioArtifacts(tier)
         val path = resolved.backbonePath ?: return
         runCatching {
-            modelManager.prewarm(
+            modelManager.prewarmWithAux(
                 modelId = "perch_audio_${tier.id}",
                 tier = tier,
                 modelPath = path,
+                auxModelId = if (tier == ModelTier.BASIC) "protopnet_head_basic" else null,
+                auxModelPath = if (tier == ModelTier.BASIC) resolved.protopnetOnnxPath else null,
                 epMode = epMode,
             )
         }
@@ -193,7 +197,7 @@ class OculiApp : Application() {
     }
 
     /**
-     * Resolves Perch audio backbone, Colombia ProtoPNet head (BASIC), local probes, and Perch map metadata.
+     * Resolves Perch audio backbone, Colombia ProtoPNet head (BASIC + ONNX graph), local probes, and Perch map metadata.
      */
     fun resolveAudioArtifacts(tier: ModelTier): ResolvedAudioArtifacts {
         audioCache[tier]?.takeIf { it.isReady }?.let { return it }
@@ -204,8 +208,26 @@ class OculiApp : Application() {
         val probesBin = manifest?.let { corePackManager.resolveById(it, "audio_local_probes") }
         val probesMeta = manifest?.let { corePackManager.resolveById(it, "audio_local_probes_meta") }
 
-        val protopnetHead = headBin?.let { file ->
+        var protopnetHead = headBin?.let { file ->
             runCatching { BinaryModelLoaders.loadProtopnetHead(file) }.getOrNull()
+        }
+        var protopnetOnnxPath: String? = null
+        if (tier == ModelTier.BASIC && protopnetHead != null && headBin != null) {
+            val onnxFile = java.io.File(
+                noBackupFilesDir,
+                "onnx_cache/protopnet_head_v3_${headBin.length()}_${protopnetHead.numClasses}x${protopnetHead.numPrototypes}.onnx",
+            )
+            val built = runCatching {
+                if (!onnxFile.exists() || onnxFile.length() == 0L) {
+                    ProtopnetOnnxBuilder.buildFromOcpFile(headBin, onnxFile)
+                }
+                onnxFile.absolutePath
+            }.getOrNull()
+            if (built != null) {
+                protopnetOnnxPath = built
+                // Free ~58 MB prototypes array from Java heap now that ORT owns the graph weights.
+                protopnetHead = protopnetHead.copy(prototypes = FloatArray(0))
+            }
         }
         val audioProbes = if (probesBin != null && probesMeta != null) {
             runCatching { BinaryModelLoaders.loadAudioProbes(probesBin, probesMeta) }.getOrNull()
@@ -222,6 +244,7 @@ class OculiApp : Application() {
             tier = tier,
             backbonePath = backboneFile?.absolutePath,
             protopnetHead = protopnetHead,
+            protopnetOnnxPath = protopnetOnnxPath,
             audioProbes = audioProbes,
             perchMapMeta = perchMapMeta,
         )

@@ -147,9 +147,10 @@ class SoundIdViewModel(
                     val windows = PerchAudioPreprocessor.preprocess(decoded.samples, decoded.sampleRateHz)
                     val decodeMs = android.os.SystemClock.elapsedRealtime() - tDec0
                     val classified = classifyWindowsInternal(windows, settings)
+                    val endToEndMs = decodeMs + classified.inferenceTimeMs + classified.headTimeMs
                     android.util.Log.i(
                         "OculiPerf",
-                        "audio_file|decode_ms=$decodeMs|ort_ms=${classified.inferenceTimeMs}|windows=${classified.windowCount}|total_ms=${decodeMs + classified.inferenceTimeMs}|ep=${settings.preferredEp.name}",
+                        "audio_file|decode_ms=$decodeMs|ort_ms=${classified.inferenceTimeMs}|head_ms=${classified.headTimeMs}|windows=${classified.windowCount}|total_ms=$endToEndMs|ep=${settings.preferredEp.name}",
                     )
                     classified
                 }
@@ -158,7 +159,7 @@ class SoundIdViewModel(
                 mergeDetections(res)
                 _uiState.value = _uiState.value.copy(
                     isAnalyzingFile = false,
-                    lastInferenceMs = res.inferenceTimeMs,
+                    lastInferenceMs = res.inferenceTimeMs + res.headTimeMs,
                     lastStatusMessage = res.message,
                 )
             }.onFailure { ex ->
@@ -180,13 +181,14 @@ class SoundIdViewModel(
         val windows = PerchAudioPreprocessor.preprocess(samples, sampleRate)
         val preMs = android.os.SystemClock.elapsedRealtime() - tPre0
         val res = runCatching { classifyWindowsInternal(windows, settings) }.getOrNull() ?: return
+        val endToEndMs = preMs + res.inferenceTimeMs + res.headTimeMs
         android.util.Log.i(
             "OculiPerf",
-            "audio_live|preprocess_ms=$preMs|ort_ms=${res.inferenceTimeMs}|windows=${res.windowCount}|total_ms=${preMs + res.inferenceTimeMs}|ep=${settings.preferredEp.name}",
+            "audio_live|preprocess_ms=$preMs|ort_ms=${res.inferenceTimeMs}|head_ms=${res.headTimeMs}|windows=${res.windowCount}|total_ms=$endToEndMs|ep=${settings.preferredEp.name}",
         )
         mergeDetections(res)
         _uiState.value = _uiState.value.copy(
-            lastInferenceMs = res.inferenceTimeMs,
+            lastInferenceMs = res.inferenceTimeMs + res.headTimeMs,
             lastStatusMessage = res.message,
         )
     }
@@ -207,6 +209,7 @@ class SoundIdViewModel(
             protopnetHead = resolved.protopnetHead,
             audioProbes = resolved.audioProbes,
             thresholds = app.manifestRepository.loadThresholds(),
+            protopnetOnnxPath = resolved.protopnetOnnxPath,
         )
         val tCls0 = android.os.SystemClock.elapsedRealtime()
         val res = classifier.classifyWindows(windows)
@@ -214,7 +217,7 @@ class SoundIdViewModel(
         val clsTotal = android.os.SystemClock.elapsedRealtime() - tCls0
         android.util.Log.i(
             "OculiPerf",
-            "audio_classify|warm=${mmState.lastLoadWasWarm}|load_ms=${if (mmState.lastLoadWasWarm) 0L else mmState.lastLoadTimeMs}|ort_ms=${res.inferenceTimeMs}|total_ms=$clsTotal|windows=${res.windowCount}|ep=${settings.preferredEp.name}",
+            "audio_classify|warm=${mmState.lastLoadWasWarm}|load_ms=${if (mmState.lastLoadWasWarm) 0L else mmState.lastLoadTimeMs}|ort_ms=${res.inferenceTimeMs}|head_ms=${res.headTimeMs}|total_ms=$clsTotal|windows=${res.windowCount}|ep=${settings.preferredEp.name}",
         )
         return res
     }

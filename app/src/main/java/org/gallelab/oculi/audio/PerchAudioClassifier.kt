@@ -31,12 +31,13 @@ data class AudioClassificationResult(
     val topCandidates: List<AudioTaxonCandidate>,
     val windowCount: Int,
     val inferenceTimeMs: Long,
+    val headTimeMs: Long = 0L,
     val message: String? = null,
 )
 
 /**
- * Tiered Perch 2.0 audio classifier using [ModelManager] (single session in RAM, CPU arena off):
- * - BASIC: `perch_v2_headless.onnx` + `OCPH v2` ProtoPNet Colombia head + `OCAP v1` local probes
+ * Tiered Perch 2.0 audio classifier using [ModelManager] (CPU arena off):
+ * - BASIC: `perch_v2_headless.onnx` + `OCPH v2` ProtoPNet ONNX head (XNNPACK) + `OCAP v1` local probes
  * - PRO: full `perch_v2_no_dft.onnx` + Colombia geographic mask before softmax + `OCAP v1` local probes
  */
 class PerchAudioClassifier(
@@ -50,6 +51,7 @@ class PerchAudioClassifier(
     private val audioProbes: AudioProbesData?,
     private val thresholds: ThresholdsConfig,
     private val allowGlobalVagrants: Boolean = false,
+    private val protopnetOnnxPath: String? = null,
 ) {
     private val checklistBySlug = checklist.associateBy { it.slug }
     private val mapBySlug = perchMapMeta.entries.associateBy { it.slug }
@@ -62,21 +64,26 @@ class PerchAudioClassifier(
                 topCandidates = emptyList(),
                 windowCount = 0,
                 inferenceTimeMs = 0L,
+                headTimeMs = 0L,
                 message = "Sin audio suficiente",
             )
         }
 
         val speciesList = perchMapMeta.entries
+        val speciesIndexBySlug = speciesList.withIndex().associate { (idx, ent) -> ent.slug to idx }
         val maxScores = FloatArray(speciesList.size)
         var maxNoiseScore = 0f
         var totalInferMs = 0L
+        var totalHeadMs = 0L
 
-        modelManager.withModel(
+        modelManager.withModelAndAux(
             modelId = "perch_audio_${tier.id}",
             tier = tier,
             modelPath = modelPath,
+            auxModelId = if (tier == ModelTier.BASIC && protopnetOnnxPath != null) "protopnet_head_basic" else null,
+            auxModelPath = if (tier == ModelTier.BASIC) protopnetOnnxPath else null,
             epMode = epMode,
-        ) { session ->
+        ) { session, auxSession ->
             val shape = longArrayOf(1L, PerchAudioPreprocessor.PERCH_WINDOW_SAMPLES.toLong())
             val origToSubPos = protopnetHead?.let { h ->
                 h.originalPerchIndices.withIndex().associate { (pos, orig) -> orig.toInt() to pos }
@@ -91,18 +98,29 @@ class PerchAudioClassifier(
                 }
                 totalInferMs += (System.currentTimeMillis() - t0)
 
+                val tHead0 = System.currentTimeMillis()
                 val emb = outputs["embedding"] ?: FloatArray(1536)
                 val winSpeciesScores = FloatArray(speciesList.size)
 
                 if (tier == ModelTier.BASIC && protopnetHead != null) {
                     val spatial = outputs["spatial_embedding"]
                     if (spatial != null) {
-                        val subLogits = BinaryModelLoaders.computeProtopnetLogits(
-                            spatialEmbedding = spatial,
-                            tDim = 16,
-                            fDim = 4,
-                            head = protopnetHead,
-                        )
+                        val subLogits = if (auxSession != null) {
+                            auxSession.runFloatTensor(
+                                inputName = "x",
+                                data = spatial,
+                                shape = longArrayOf(64L, protopnetHead.dim.toLong()),
+                            )["logits"] ?: FloatArray(protopnetHead.numClasses)
+                        } else if (protopnetHead.prototypes.isNotEmpty()) {
+                            BinaryModelLoaders.computeProtopnetLogits(
+                                spatialEmbedding = spatial,
+                                tDim = 16,
+                                fDim = 4,
+                                head = protopnetHead,
+                            )
+                        } else {
+                            FloatArray(protopnetHead.numClasses)
+                        }
                         val subProbs = softmax(subLogits)
                         for (i in subProbs.indices) {
                             if (protopnetHead.isNonAnimalEvent[i] && subProbs[i] > maxNoiseScore) {
@@ -156,7 +174,7 @@ class PerchAudioClassifier(
                         if (cSlug == "__ruido_otros__") {
                             if (pProbs[ci] > maxNoiseScore) maxNoiseScore = pProbs[ci]
                         } else {
-                            val ti = speciesList.indexOfFirst { it.slug == cSlug }
+                            val ti = speciesIndexBySlug[cSlug] ?: -1
                             if (ti >= 0) {
                                 val isBird = checklistBySlug[cSlug]?.taxonGroup == TaxonGroup.BIRDS
                                 if (!isBird || ti in top3BirdIndices) {
@@ -175,6 +193,7 @@ class PerchAudioClassifier(
                         maxScores[ti] = winSpeciesScores[ti]
                     }
                 }
+                totalHeadMs += (System.currentTimeMillis() - tHead0)
             }
         }
 
@@ -199,6 +218,7 @@ class PerchAudioClassifier(
                 topCandidates = top3,
                 windowCount = windows32k.size,
                 inferenceTimeMs = totalInferMs,
+                headTimeMs = totalHeadMs,
                 message = "Ruido ambiental o sonido fuera del modelo",
             )
         }
@@ -221,6 +241,7 @@ class PerchAudioClassifier(
             topCandidates = top3,
             windowCount = windows32k.size,
             inferenceTimeMs = totalInferMs,
+            headTimeMs = totalHeadMs,
             message = msg,
         )
     }

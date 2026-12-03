@@ -135,6 +135,7 @@ class AndroidOrtSessionFactory : SessionFactory {
             when (config.epMode) {
                 ExecutionProviderMode.XNNPACK -> {
                     runCatching {
+                        addConfigEntry("session.intra_op.allow_spinning", "0")
                         addXnnpack(mapOf("intra_op_num_threads" to threads.toString()))
                     }
                 }
