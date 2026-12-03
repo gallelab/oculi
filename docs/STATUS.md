@@ -78,6 +78,17 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
   - **Sizes:** BASIC = `252.13 MB` (`<= 300 MB`), PRO = `987.15 MB` (`< 1000 MB`)
   - **Updated Heads:** `vision_head_basic.bin` (`64,784 B`, 62/66 clases, SHA `3173afa36b7ac5a3...`), `vision_head_pro.bin` (`97,040 B`, SHA `2354c789d6641b29...`), `audio_probes.bin` (`67,686 B`, 22 clases incluyendo 19 aves, SHA `2266a640016808b8...`)
   - **Verified on Emulator (`e2e.yml` run `47036254513`):** `OculiManifestCheck` confirmó coincidencia exacta de SHA-256 en el emulador (`en-US` y `es-CO`) para `vision_head_basic` y `audio_local_probes`; `Guayacán amarillo` = **`62% Identificado`** (con 62/66 especies en cabeza); `Barranquero andino` = **`43% Cantando`** (`momotus-aequatorialis` no alcanzó `>= 3` grabaciones CC0/CC-BY/CC-BY-SA en Xeno-canto por predominio de `CC-BY-NC-SA`, por lo que usa `perch_colombia_head.bin`); **Peak PSS = `586.5 MB`**.
+
+### Block A — Latencia: XNNPACK + Precarga + Caché de Cabezas (`perf/latency-prewarm-xnnpack`, `PR #21`)
+- **Optimizaciones:** `ExecutionProviderMode.XNNPACK` por defecto (con opción `NNAPI` y fallback seguro a `XNNPACK`/`CPU`), hilos dinámicos (`availableProcessors().coerceIn(2, 6)`), caché en RAM de cabezas/embeddings (`OculiApp`) para evitar re-parsear `perch_colombia_head.bin` (29 MB) en cada llamada, y precarga en segundo plano (`ModelManager.prewarm`) manteniendo estrictamente 1 sesión ONNX en RAM.
+- **Antes (CPU frío) → Después (`XNNPACK` + precarga + caché, `e2e.yml` run `47111999723`, emulador API 34 `x86_64` 4 GB):**
+
+| Flujo | Antes (CPU frío) | Después (`load_ms`) | Después (`preprocess/decode`) | Después (`ort_ms`) | Después (`head_ms`) | Total en caliente (`< meta`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Foto (`vision_basic_fp16`)** | `12.1–21.6 s` | `0 ms` (precargado; `1.5–3.2 s` si compite con apertura) | `211–289 ms` | `686–2003 ms` | `60–113 ms` | **`0.96–2.40 s`** (`< 3.0 s` ✅) |
+| **Audio ventana 5 s (`perch_v2_headless`)** | `9.8–15.7 s` | `0 ms` (`warm=true` ✅) | `170–174 ms` | **`567–576 ms`** | `~3.5 s` (`OCPH 2,385×4`) | **Ventana ORT `0.57 s`** (`< 1.5 s` ✅) |
+
+- **Peak PSS (`XNNPACK`):** `942.2 MB` (vs `586.5 MB` en CPU; dentro del presupuesto `< 1500 MB` en perfil 4 GB).
 - **Decisión pendiente:** **Slice 4** (optional PRO LLM add-on — Gemma 4 E2B via `litertlm-android` for >= 8 GB devices) is dormant per `docs/PLAN.md` until explicitly requested by the user.
 
 
