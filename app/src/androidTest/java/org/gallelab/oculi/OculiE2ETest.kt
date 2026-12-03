@@ -161,6 +161,7 @@ class OculiE2ETest {
         // (h) Enable Airplane Mode (offline) right after download completes!
         // =====================================================================
         enableAirplaneMode()
+        verifyDownloadedModelsMatchManifest(ctx)
 
         // =====================================================================
         // (b) Map: Verify MapLibre loaded vector tiles (feature count > 0 at Km 18)
@@ -547,6 +548,42 @@ class OculiE2ETest {
             device.wait(Until.hasObject(By.pkg("org.gallelab.oculi")), 5000)
         }
         composeRule.waitForIdle()
+    }
+
+    private fun verifyDownloadedModelsMatchManifest(ctx: Context) {
+        val manifestJson = ctx.assets.open("models_manifest.json").bufferedReader().use { it.readText() }
+        val files = org.json.JSONObject(manifestJson).getJSONArray("files")
+        val modelsDir = File(ctx.noBackupFilesDir, "models")
+        val targets = listOf("vision_head_basic", "audio_local_probes")
+        val checked = mutableListOf<String>()
+        for (i in 0 until files.length()) {
+            val obj = files.getJSONObject(i)
+            val id = obj.getString("id")
+            if (id in targets) {
+                val relPath = obj.getString("path")
+                val expectedSha = obj.getString("sha256")
+                val rev = obj.getString("revision")
+                val localFile = File(modelsDir, relPath)
+                assertTrue("Downloaded model file missing: ${localFile.absolutePath}", localFile.exists())
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                localFile.inputStream().use { input ->
+                    val buf = ByteArray(8192)
+                    var read = input.read(buf)
+                    while (read >= 0) {
+                        if (read > 0) digest.update(buf, 0, read)
+                        read = input.read(buf)
+                    }
+                }
+                val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
+                assertTrue(
+                    "SHA mismatch for $id ($relPath): expected=$expectedSha actual=$actualSha",
+                    actualSha == expectedSha,
+                )
+                checked.add("$id@$rev:$actualSha")
+            }
+        }
+        assertTrue("Expected both vision_head_basic and audio_local_probes in manifest", checked.size == 2)
+        Log.i("OculiManifestCheck", checked.joinToString("|"))
     }
 
     private fun recordTelemetry(step: String, startMs: Long): Long {

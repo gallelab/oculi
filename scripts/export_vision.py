@@ -554,7 +554,8 @@ def export_openclip_tier(
         if chosen is None:
             raise RuntimeError(f"BioCAP failed cosine parity across all variants: {variant_reports}")
     else:
-        chosen = passing_strict[0] if passing_strict else (passing_cos[0] if passing_cos else None)
+        non_fp32 = [v for v in passing_cos if v["variant"] != "fp32"]
+        chosen = non_fp32[0] if non_fp32 else (passing_strict[0] if passing_strict else (passing_cos[0] if passing_cos else None))
         if chosen is None:
             raise RuntimeError(f"BioCLIP 2 failed cosine parity across all variants: {variant_reports}")
     print(f"Selected {tier.upper()} vision variant: {chosen['variant']} ({chosen['size_mb']} MB, mean_cos={chosen['mean_cosine_vs_fp32']}, top1_agree={chosen['top1_agreement_vs_fp32']})")
