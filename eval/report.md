@@ -1,15 +1,15 @@
 # Oculi Slice 0 — Model Export, Parity & Evaluation Report
 
-- **Generated (UTC)**: `2026-12-03T16:25:53Z`
-- **Hugging Face Core Pack Repo**: `https://huggingface.co/Juangalle/oculi-models` @ `e37d77b0687b5251f163ecd26b9d53ea948eab28`
+- **Generated (UTC)**: `2026-12-03T23:13:51Z`
+- **Hugging Face Core Pack Repo**: `https://huggingface.co/Juangalle/oculi-models` @ `cb1f4281ccfd544a17f32a31fc859e3fd4dcd454`
 - **Checklist Size**: **66 taxa** (`eval/taxonomy_review.md`)
-- **BASIC Core Pack Total**: **252.13 MB** (budget `<= 300 MB`)
-- **PRO Tier Decision**: **SHIPPED** (**987.16 MB**, budget `< 1000 MB`) (`Δvision_top1 = +0.0472`, `Δaudio_top1 = +0.0000`)
+- **BASIC Core Pack Total**: **252.26 MB** (budget `<= 300 MB`)
+- **PRO Tier Decision**: **SHIPPED** (**987.29 MB**, budget `< 1000 MB`) (`Δvision_top1 = +0.0495`, `Δaudio_top1 = +0.0000`)
 
 ## 1. Vision Backbones, Quantization Parity & Projector Ablation
 
 - **BASIC (`imageomics/biocap` @ `4e544d1d08`)**:
-  - Projector ablation (`512`-d taxonomic `visual.proj` vs `768`-d `visual.ln_post`): `proj_512` top-1 = `0.9239`, `pre_proj_768` top-1 = `0.9239` → selected **`proj`**.
+  - Projector ablation (`512`-d taxonomic `visual.proj` vs `768`-d `visual.ln_post`): `proj_512` top-1 = `0.9245`, `pre_proj_768` top-1 = `0.9245` → selected **`proj`**.
   - Chosen ONNX variant: `fp16` (**164.73 MB**, mean cosine vs FP32 = `0.9999`, top-1 agreement = `1.0`).
 - **PRO (`imageomics/bioclip-2` @ `2957b32209`)**:
   - Chosen ONNX variant: `fp16` (**580.16 MB**, mean cosine vs FP32 = `0.9999`, top-1 agreement = `1.0`).
@@ -18,18 +18,18 @@
 
 | Tier | Group | Eval N | Top-1 | Top-3 | Threshold | Margin | Coverage @ Thr | Acc @ Thr |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `BASIC` | `birds` | 208 | 0.9135 | 0.9712 | 0.25 | 0.05 | 0.7019 | 0.9658 |
-| `BASIC` | `frogs` | 37 | 0.9459 | 1.0000 | 0.25 | 0.05 | 0.1622 | 1.0000 |
-| `BASIC` | `insects` | 78 | 0.9487 | 0.9872 | 0.25 | 0.05 | 0.8333 | 1.0000 |
-| `BASIC` | `trees` | 58 | 0.9138 | 0.9655 | 0.25 | 0.05 | 0.5345 | 0.9032 |
-| `BASIC` | `all` | 381 | 0.9239 | 0.9764 | 0.25 | 0.05 | 0.6509 | 0.9677 |
-| `PRO` | `birds` | 208 | 0.9712 | 0.9856 | 0.25 | 0.05 | 0.8894 | 0.9946 |
-| `PRO` | `frogs` | 37 | 0.9730 | 1.0000 | 0.25 | 0.05 | 0.3243 | 1.0000 |
-| `PRO` | `insects` | 78 | 1.0000 | 1.0000 | 0.25 | 0.05 | 0.7821 | 1.0000 |
-| `PRO` | `trees` | 58 | 0.9310 | 0.9828 | 0.25 | 0.05 | 0.8276 | 0.9583 |
-| `PRO` | `all` | 381 | 0.9711 | 0.9895 | 0.25 | 0.05 | 0.8031 | 0.9902 |
+| `BASIC` | `birds` | 205 | 0.9220 | 0.9707 | 0.25 | 0.05 | 0.7220 | 0.9662 |
+| `BASIC` | `frogs` | 38 | 0.9211 | 1.0000 | 0.25 | 0.05 | 0.1842 | 1.0000 |
+| `BASIC` | `insects` | 80 | 0.9500 | 0.9875 | 0.25 | 0.05 | 0.8375 | 1.0000 |
+| `BASIC` | `trees` | 61 | 0.9016 | 0.9672 | 0.25 | 0.05 | 0.5246 | 0.9062 |
+| `BASIC` | `all` | 384 | 0.9245 | 0.9766 | 0.25 | 0.05 | 0.6615 | 0.9685 |
+| `PRO` | `birds` | 205 | 0.9707 | 0.9805 | 0.25 | 0.05 | 0.8878 | 0.9945 |
+| `PRO` | `frogs` | 38 | 0.9737 | 1.0000 | 0.25 | 0.05 | 0.3421 | 1.0000 |
+| `PRO` | `insects` | 80 | 1.0000 | 1.0000 | 0.25 | 0.05 | 0.7875 | 1.0000 |
+| `PRO` | `trees` | 61 | 0.9508 | 0.9836 | 0.25 | 0.05 | 0.8197 | 0.9600 |
+| `PRO` | `all` | 384 | 0.9740 | 0.9870 | 0.25 | 0.05 | 0.8021 | 0.9903 |
 
-- **Multi-organ tree fusion (BASIC)**: single-photo top-1 = `0.9138` → 2-photo log-prob fusion top-1 = `0.9574` (47 pairs).
+- **Multi-organ tree fusion (BASIC)**: single-photo top-1 = `0.9016` → 2-photo log-prob fusion top-1 = `0.94` (50 pairs).
 
 ## 2. Audio Parity (`Perch-onnx` vs Google TF `perch_v2_cpu`), Headless Verification & Probes
 
@@ -41,8 +41,8 @@
 - **Perch Headless ProtoPNet Verification (§12.3)**: `head_verified = True` (max `|label - protopnet(spatial_embedding)|` = `0.0`, outputs = `['embedding', 'spatial_embedding']`, headless size = **47.16 MB**).
 - **Colombia + Confusers + FSD50K ProtoPNet Subset Head (`OCPH` v2, FP16 prototypes)**: `2385` rows × `4` prototypes (`198` FSD50K non-animal classes, **28.0 MB**).
 - **Local Audio Probes**: `22` classes (`pitangus-sulphuratus, tyrannus-melancholicus, thraupis-episcopus, thraupis-palmarum, stilpnia-vitriolina, crotophaga-ani, rupornis-magnirostris, amazilia-tzacatl, coereba-flaveola, zenaida-auriculata, todirostrum-cinereum, rupicola-peruvianus, ramphastos-ambiguus, eubucco-bourcierii, tangara-arthus, tangara-gyrola, chlorophanes-spiza, pharomachrus-auriceps, ortalis-columbiana, rhinella-horribilis, pristimantis, __ruido_otros__`).
-- **Clip-level Audio Top-1 / Top-3 (All)**: BASIC = `0.6897` / `0.7716` | PRO = `0.6897` / `0.7716` (Colombia geomask = `True`, global vagrants = `False`).
-- **Clip-level Audio Top-1 / Top-3 (Colombia Birds, n=204)**: BASIC = `0.7157` / `0.7843` | PRO = `0.7157` / `0.7843`.
+- **Clip-level Audio Top-1 / Top-3 (All)**: BASIC = `0.8784` / `0.9324` | PRO = `0.8784` / `0.9324` (Colombia geomask = `True`, global vagrants = `False`).
+- **Clip-level Audio Top-1 / Top-3 (Colombia Birds, n=68)**: BASIC = `0.8676` / `0.9265` | PRO = `0.8676` / `0.9265`.
 
 ## 3. Offline PMTiles Basemap Budget (`[-77.00, 3.15, -76.35, 3.90]`)
 
