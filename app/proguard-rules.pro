@@ -45,10 +45,13 @@
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 
-# WorkManager & App entrypoints
+# WorkManager, Test Runner & App entrypoints
 -keep class androidx.work.** { *; }
 -keep class * extends androidx.work.CoroutineWorker { *; }
 -keep class androidx.tracing.** { *; }
 -keep class androidx.test.** { *; }
+-keep class kotlin.Lazy* { *; }
+-keep class kotlin.jvm.functions.** { *; }
+-keep class kotlin.coroutines.** { *; }
 -keep class org.gallelab.oculi.OculiApp { *; }
 -keep class org.gallelab.oculi.MainActivity { *; }
