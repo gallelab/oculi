@@ -243,6 +243,27 @@ def main() -> None:
             "Apache-2.0",
         )
     )
+    if (args.audio_dir / "audio_probes_nc.bin").exists() and (args.audio_dir / "audio_probes_nc.json").exists():
+        manifest_files.append(
+            stage_file(
+                args.audio_dir / "audio_probes_nc.bin",
+                args.staging_dir,
+                "shared/audio_probes_nc.bin",
+                "audio_local_probes_nc",
+                "shared",
+                "CC-BY-NC-SA",
+            )
+        )
+        manifest_files.append(
+            stage_file(
+                args.audio_dir / "audio_probes_nc.json",
+                args.staging_dir,
+                "shared/audio_probes_nc.json",
+                "audio_local_probes_nc_meta",
+                "shared",
+                "CC-BY-NC-SA",
+            )
+        )
 
     # 3. Check BASIC map budget (<= 300 MB total for basic + shared)
     non_map_basic_bytes = sum(

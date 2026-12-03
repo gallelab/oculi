@@ -52,6 +52,7 @@ class PerchAudioClassifier(
     private val thresholds: ThresholdsConfig,
     private val allowGlobalVagrants: Boolean = false,
     private val protopnetOnnxPath: String? = null,
+    private val audioProbesNc: AudioProbesData? = null,
 ) {
     private val checklistBySlug = checklist.associateBy { it.slug }
     private val mapBySlug = perchMapMeta.entries.associateBy { it.slug }
@@ -161,25 +162,28 @@ class PerchAudioClassifier(
                     }
                 }
 
-                // Blend local probes (frogs, insects, calibrated checklist birds, __ruido_otros__)
-                if (audioProbes != null && audioProbes.classSlugs.size > 1) {
-                    val pProbs = scoreLinearProbes(emb, audioProbes)
+                // Blend local probes (open + optional non-commercial CC-BY-NC-SA pack)
+                val probeHeads = listOfNotNull(audioProbes, audioProbesNc).filter { it.classSlugs.size > 1 }
+                if (probeHeads.isNotEmpty()) {
                     val top3BirdIndices = winSpeciesScores.indices
                         .filter { checklistBySlug[speciesList[it].slug]?.taxonGroup == TaxonGroup.BIRDS && winSpeciesScores[it] > 0f }
                         .sortedByDescending { winSpeciesScores[it] }
                         .take(3)
                         .toSet()
-                    for (ci in audioProbes.classSlugs.indices) {
-                        val cSlug = audioProbes.classSlugs[ci]
-                        if (cSlug == "__ruido_otros__") {
-                            if (pProbs[ci] > maxNoiseScore) maxNoiseScore = pProbs[ci]
-                        } else {
-                            val ti = speciesIndexBySlug[cSlug] ?: -1
-                            if (ti >= 0) {
-                                val isBird = checklistBySlug[cSlug]?.taxonGroup == TaxonGroup.BIRDS
-                                if (!isBird || ti in top3BirdIndices) {
-                                    if (pProbs[ci] > winSpeciesScores[ti]) {
-                                        winSpeciesScores[ti] = pProbs[ci]
+                    for (probes in probeHeads) {
+                        val pProbs = scoreLinearProbes(emb, probes)
+                        for (ci in probes.classSlugs.indices) {
+                            val cSlug = probes.classSlugs[ci]
+                            if (cSlug == "__ruido_otros__") {
+                                if (pProbs[ci] > maxNoiseScore) maxNoiseScore = pProbs[ci]
+                            } else {
+                                val ti = speciesIndexBySlug[cSlug] ?: -1
+                                if (ti >= 0) {
+                                    val isBird = checklistBySlug[cSlug]?.taxonGroup == TaxonGroup.BIRDS
+                                    if (!isBird || ti in top3BirdIndices) {
+                                        if (pProbs[ci] > winSpeciesScores[ti]) {
+                                            winSpeciesScores[ti] = pProbs[ci]
+                                        }
                                     }
                                 }
                             }

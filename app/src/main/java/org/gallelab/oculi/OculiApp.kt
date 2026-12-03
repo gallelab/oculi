@@ -50,6 +50,7 @@ data class ResolvedAudioArtifacts(
     val protopnetHead: ProtopnetHeadData?,
     val protopnetOnnxPath: String? = null,
     val audioProbes: AudioProbesData?,
+    val audioProbesNc: AudioProbesData? = null,
     val perchMapMeta: PerchMapMeta?,
 ) {
     val isReady: Boolean
@@ -208,6 +209,8 @@ class OculiApp : Application() {
         val headBin = manifest?.let { corePackManager.resolveById(it, "audio_colombia_head_basic") }
         val probesBin = manifest?.let { corePackManager.resolveById(it, "audio_local_probes") }
         val probesMeta = manifest?.let { corePackManager.resolveById(it, "audio_local_probes_meta") }
+        val probesNcBin = manifest?.let { corePackManager.resolveById(it, "audio_local_probes_nc") }
+        val probesNcMeta = manifest?.let { corePackManager.resolveById(it, "audio_local_probes_nc_meta") }
 
         var protopnetHead = headBin?.let { file ->
             runCatching { BinaryModelLoaders.loadProtopnetHead(file) }.getOrNull()
@@ -235,6 +238,11 @@ class OculiApp : Application() {
         } else {
             null
         }
+        val audioProbesNc = if (probesNcBin != null && probesNcMeta != null) {
+            runCatching { BinaryModelLoaders.loadAudioProbes(probesNcBin, probesNcMeta) }.getOrNull()
+        } else {
+            null
+        }
         val perchMapMeta = runCatching {
             assets.open("perch_map_meta.json").bufferedReader().use {
                 BinaryModelLoaders.parsePerchMapMeta(it.readText())
@@ -247,6 +255,7 @@ class OculiApp : Application() {
             protopnetHead = protopnetHead,
             protopnetOnnxPath = protopnetOnnxPath,
             audioProbes = audioProbes,
+            audioProbesNc = audioProbesNc,
             perchMapMeta = perchMapMeta,
         )
         if (resolved.isReady) {

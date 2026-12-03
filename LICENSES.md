@@ -1,6 +1,6 @@
 # Oculi — Third-Party Licenses & Attribution
 
-All models, datasets, map tiles, fonts, and Android libraries bundled or downloaded by **Oculi** are 100% open-licensed and listed below with their verified upstream sources.
+All models, datasets, map tiles, fonts, and Android libraries bundled or downloaded by **Oculi** are listed below with their verified upstream sources. Oculi is a **free, non-commercial** project (no ads, no payments). Open-licensed components (`MIT`, `Apache-2.0`, `CC0`, `CC-BY`, `CC-BY-SA`) are strictly separated from non-commercial audio probes (`audio_probes_nc.bin`, labeled `CC-BY-NC-SA`). Any `ND` (NoDerivatives) license is excluded.
 
 ## 1. AI Models (`Juangalle/oculi-models`)
 
@@ -8,14 +8,15 @@ All models, datasets, map tiles, fonts, and Android libraries bundled or downloa
 | --- | --- | --- | --- |
 | **BioCAP** (BASIC vision backbone) | `imageomics/biocap` (`4e544d1d08`) | **MIT** | Exported to FP16 ONNX + local logistic head |
 | **BioCLIP 2** (PRO vision backbone) | `imageomics/bioclip-2` (`2957b32209`) | **MIT** | Exported to FP16 ONNX + local logistic head |
-| **Perch 2.0** (Audio backbone & ProtoPNet head) | `justinchuby/Perch-onnx` / Google `perch_v2_cpu` | **Apache-2.0** | Headless ONNX + `OCPH v2` Colombia subset + local probes |
+| **Perch 2.0** (Audio backbone & ProtoPNet head) | `justinchuby/Perch-onnx` / Google `perch_v2_cpu` | **Apache-2.0** | Headless ONNX + `OCPH v2` Colombia subset + open `audio_probes.bin` |
+| **Oculi NC Audio Probes (`shared/audio_probes_nc.bin`)** | Xeno-canto (`CC-BY-NC` / `CC-BY-NC-SA`) | **CC-BY-NC-SA** | Separate optional non-commercial probe file; removable for commercial builds |
 
 ## 2. Biodiversity & Media Datasets (Training / Evaluation)
 
 | Source | License | Scope |
 | --- | --- | --- |
 | **iNaturalist Open Data / GBIF** | **CC0-1.0 / CC-BY-4.0** (training); `CC-BY-NC` strictly evaluation-only | Reference photos & occurrence evidence (`eval/manifests/photo_dataset_manifest.csv`) |
-| **Xeno-canto** | **CC0 / CC-BY / CC-BY-SA** (training); `NC` strictly evaluation-only | Reference bioacoustics (`eval/manifests/audio_dataset_manifest.csv`) |
+| **Xeno-canto** | **CC0 / CC-BY / CC-BY-SA** (`audio_probes.bin`); **CC-BY-NC / CC-BY-NC-SA** (`audio_probes_nc.bin`, non-commercial only; `ND` excluded) | Reference bioacoustics (`eval/manifests/audio_dataset_manifest.csv`, full credits in [`data/audio_credits.csv`](data/audio_credits.csv)) |
 | **eBird Record Format (Extended)** | Cornell Lab of Ornithology | Export schema template (`app/src/main/assets/ebird_record_format_columns.json`) |
 
 ## 3. Offline Maps, Glyphs & Fonts

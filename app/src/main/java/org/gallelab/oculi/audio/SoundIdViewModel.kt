@@ -208,6 +208,7 @@ class SoundIdViewModel(
             perchMapMeta = resolved.perchMapMeta ?: error("Falta perch_map_meta.json"),
             protopnetHead = resolved.protopnetHead,
             audioProbes = resolved.audioProbes,
+            audioProbesNc = resolved.audioProbesNc,
             thresholds = app.manifestRepository.loadThresholds(),
             protopnetOnnxPath = resolved.protopnetOnnxPath,
         )

@@ -95,11 +95,9 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
 - **Cobertura 66/66 sin tocar el holdout:** Se añadió fallback en `scripts/fetch_datasets.py` a **GBIF (`HUMAN_OBSERVATION`, `CC0`/`CC-BY`, con sinónimos)** y **Wikimedia Commons (`CC0`/`CC-BY`)** excluyendo `eval/holdout_manifest.csv` y `data/media_credits.csv` → `2,448` imágenes verificadas, **66/66 especies con `>= 5` fotos de entrenamiento** (`oophaga-lehmanni = 8`, `oophaga-anchicayensis = 8`, `craugastor-raniformis = 6`, `leucostethus-fraterdanieli = 6`).
 - **Por qué Guayacán bajó `72% -> 62%` y calibración por temperatura:** Antes `handroanthus-chrysanthus` no estaba en la cabeza de 21 clases (usaba 100% `zs_66 = 72%`); al entrar en la cabeza de 62 clases con `T = 1.000` (porque `L-BFGS-B` en `fit_temperature` se estancaba en `T = 1.0`), la mezcla `0.65 * head + 0.35 * zs_66` bajó a `62%` aunque `trees` subió `89.1% -> 98.2%` Top-1. Corrigiendo `fit_temperature` con búsqueda 1D en `[0.75..1.15]` (evitando `T < 0.75` que degrada Top-1 al aplastar `zs_66`), en `eval/holdout_manifest.csv` (`T = 0.85`): **ALL Top-1 `92.7% -> 93.0%`**, Top-3 `97.6%`, Confianza media `62.5% -> 68.7%`, `trees` Top-1 `98.2%` (conf `53.3% -> 60.3%`).
 
-### Block C — Barranquero Audio (`43%`) & Decisión Pendiente
-- **Política de licencias:** No se incluyen grabaciones `NC` en el Core Pack. Con datos abiertos (`CC0`/`CC-BY`/`CC-BY-SA`), `audio_probes.bin` ya cubre **19 aves + ranas + ruido** (22 clases), pero `Momotus aequatorialis` no alcanza `>= 3` clips abiertos en Xeno-canto/iNaturalist/GBIF (predominio `CC-BY-NC-SA`), por lo que usa `perch_colombia_head.bin` (`43% Cantando` en E2E; `100%` Top-1 y `61.5%` conf media en los 6 clips colombianos del holdout).
-- **Decisión pendiente (Audio Barranquero `Momotus aequatorialis`):**
-  - **(a)** El usuario graba sus propios cantos de Barranquero en el Km 18 (subidos a `data/audio/momotus-aequatorialis/` con peso `3.0x` en CI); o
-  - **(b)** Pedir permiso / cambio de licencia (`CC-BY` o `CC-BY-SA`) a los autores de Xeno-canto.
+### Block C — Audio Barranquero (`43%`) & Decisión Resuelta
+- **Política inicial:** Inicialmente no se incluían grabaciones `NC` en el Core Pack, por lo que `Momotus aequatorialis` no alcanzaba `>= 3` clips abiertos y dependía únicamente de `perch_colombia_head.bin`.
+- **Decisión cerrada (Block F):** El usuario autorizó el uso de grabaciones `CC BY-NC` y `CC BY-NC-SA` de Xeno-canto para distribución gratuita y no comercial (sin anuncios ni pagos, excluyendo cualquier licencia `ND`), mantenidas por separado en `audio_nc/` y `shared/audio_probes_nc.bin` (`license=CC-BY-NC-SA`). Ver **Block F**.
 - **Slice 4:** Sigue **Dormant** según `docs/PLAN.md` hasta que el usuario lo solicite explícitamente.
 
 ### Publicación Core Pack 66/66 (`export-models.yml` run `47122335255`, `PR #23`)
@@ -136,4 +134,24 @@ Measured in CI on `reactivecircus/android-emulator-runner@v2` (`API 34`, `x86_64
   - **Latencia End-to-End en `release`:** Audio **`212 ms` (`0.21 s`)** (`decode=84 ms`, `ort=110 ms`, `head=18 ms`); Visión fría `2,728 ms` (`load=1,850 ms`, `preprocess=156 ms`, `ort=701 ms`, `head=21 ms`); paridad `OCPH v2` `kotlin=3,605 ms` → `onnx_xnnpack=16–19 ms` (`max_abs_diff = 2.15e-6`).
   - **Memoria 4 GB (`release`):** pico `801.5 MB` PSS; alternando Foto → Mapa → Audio ×2 estable en `554.9–640.1 MB` PSS.
 - **Pantalla «Acerca de» ([`AboutScreen.kt`](file:///home/antigravity/gallelab/oculi/app/src/main/java/org/gallelab/oculi/ui/settings/AboutScreen.kt)):** muestra versión `0.1.0 (build 1)`, licencias desde `LICENSES.md` y créditos de las 66 especies desde `media_credits.csv` (verificado en `13_about_screen.png`).
-- **Decisión pendiente (Google Play):** Publicar en Google Play cuesta tarifa de registro y requiere cuenta de desarrollador del usuario; no se publicó automáticamente.
+- **Decisión pendiente (Google Play):** Publicar en Google Play cuesta US\$25 (cuenta personal) y requiere prueba cerrada con 12 testers durante 14 días; por ahora se distribuye mediante el APK firmado de GitHub Release `v0.1.0`.
+
+### Block F — Sondas de Audio No Comerciales (`CC BY-NC` / `CC BY-NC-SA`) + Notas `v0.1.0` (`feat/nc-audio-probes`, `PR #26`)
+- **Separación estricta y cumplimiento de licencias:**
+  - `scripts/fetch_datasets.py`: las grabaciones `CC-BY-NC` y `CC-BY-NC-SA` se descargan en `eval/raw_media/audio_nc/` (y `data/audio_nc/`), completamente separadas de `audio/` (`CC0` / `CC-BY` / `CC-BY-SA`), excluyendo toda licencia `ND` (`0` clips ND) y manteniendo exclusión estricta por `XC ID` respecto a `eval/audio_holdout_manifest.csv` (`0` solapamiento).
+  - `scripts/export_audio.py` + `scripts/publish_core_pack.py`: `shared/audio_probes.bin` (`67,686 B`, `21` taxones + ruido, `license=Apache-2.0`) se entrena únicamente con datos abiertos; las sondas entrenadas con NC se exportan aparte en `shared/audio_probes_nc.bin` (`132,282 B`, `42` taxones incluyendo `Momotus aequatorialis`, `Baryphthengus martii`, `Aglaiocercus kingii`, `Aglaiocercus coelestis`, `Chlorochrysa nitidissima`, ranas e insectos, `license=CC-BY-NC-SA` en `app/src/main/assets/models_manifest.json`), publicadas en `Juangalle/oculi-models` @ [`cb1f4281ccfd544a17f32a31fc859e3fd4dcd454`](https://huggingface.co/Juangalle/oculi-models/commit/cb1f4281ccfd544a17f32a31fc859e3fd4dcd454) (`export-models.yml` run `47209628298`).
+  - `PerchAudioClassifier.kt` + `OculiApp.kt`: carga opcional de `audio_local_probes_nc`; si algún día Oculi pasa a ser comercial, basta quitar `audio_local_probes_nc` del manifest/pack.
+- **Créditos completos y aviso no comercial:**
+  - [`data/audio_credits.csv`](file:///home/antigravity/gallelab/oculi/data/audio_credits.csv): **464** grabaciones (`391` NC + `73` abiertas) con `taxon_slug`, `scientific_name`, `record_id`, `source`, `license`, `author`, `url`, `is_nc`, empaquetadas en assets junto a [`data/media_credits.csv`](file:///home/antigravity/gallelab/oculi/data/media_credits.csv).
+  - [`AboutScreen.kt`](file:///home/antigravity/gallelab/oculi/app/src/main/java/org/gallelab/oculi/ui/settings/AboutScreen.kt) y [`LICENSES.md`](file:///home/antigravity/gallelab/oculi/LICENSES.md): muestran aviso explícito de uso no comercial (`CC BY-NC` / `CC BY-NC-SA`, sin anuncios ni pagos) y nueva pestaña `Audios (464)`.
+- **Holdout independiente de audio (`eval/audio_holdout_manifest.csv`, `N=70` clips, 0 fuga):**
+
+| Subconjunto | Antes (`audio_probes.bin` abierto, 21 taxones) | Después (`+ audio_probes_nc.bin`, 42 taxones) | Delta |
+| --- | --- | --- | --- |
+| **Todos (`N=70`)** | Top-1 `81.4%` (`57/70`), Top-3 `90.0%` (`63/70`), Conf `58.1%` | **Top-1 `87.1%` (`61/70`), Top-3 `91.4%` (`64/70`), Conf `68.6%`** | **+5.7 pp Top-1, +10.5 pp Conf** |
+| **21 taxones añadidos por NC (`N=33`)** | Top-1 `75.8%` (`25/33`), Top-3 `87.9%` (`29/33`), Conf `54.5%` | **Top-1 `87.9%` (`29/33`), Top-3 `87.9%` (`29/33`), Conf `67.5%`** | **+12.1 pp Top-1, +13.0 pp Conf** |
+| **Barranquero (`Momotus aequatorialis`, `N=6`)** | Top-1 `100.0%` (`6/6`), Top-3 `100.0%` (`6/6`), Conf `62.5%` | **Top-1 `100.0%` (`6/6`), Top-3 `100.0%` (`6/6`), Conf `68.3%`** | **+5.8 pp Conf** |
+
+- **Distribución `v0.1.0`:** Notas del release [`v0.1.0`](https://github.com/gallelab/oculi/releases/tag/v0.1.0) y [`.github/workflows/release.yml`](file:///home/antigravity/gallelab/oculi/.github/workflows/release.yml) actualizadas con guía paso a paso en español para instalar el APK firmado en Android.
+- **Decisión pendiente (Google Play):** Cuenta personal US\$25 + prueba cerrada con 12 testers durante 14 días (mientras tanto, distribución gratuita por GitHub Release `v0.1.0`).
+

@@ -31,6 +31,10 @@ abstract class SyncOculiDataAssetsTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val mediaCreditsFile: RegularFileProperty
 
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val audioCreditsFile: RegularFileProperty
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val speciesDir: DirectoryProperty
@@ -47,6 +51,7 @@ abstract class SyncOculiDataAssetsTask : DefaultTask() {
         checklistFile.get().asFile.copyTo(File(outRoot, "checklist_valle.csv"), overwrite = true)
         licensesFile.get().asFile.copyTo(File(outRoot, "LICENSES.md"), overwrite = true)
         mediaCreditsFile.get().asFile.copyTo(File(outRoot, "media_credits.csv"), overwrite = true)
+        audioCreditsFile.get().asFile.copyTo(File(outRoot, "audio_credits.csv"), overwrite = true)
 
         val outSpecies = File(outRoot, "species").apply { mkdirs() }
         speciesDir.get().asFile.listFiles { file ->
@@ -163,6 +168,7 @@ androidComponents {
             checklistFile.set(rootProject.layout.projectDirectory.file("data/checklist_valle.csv"))
             licensesFile.set(rootProject.layout.projectDirectory.file("LICENSES.md"))
             mediaCreditsFile.set(rootProject.layout.projectDirectory.file("data/media_credits.csv"))
+            audioCreditsFile.set(rootProject.layout.projectDirectory.file("data/audio_credits.csv"))
             speciesDir.set(rootProject.layout.projectDirectory.dir("data/species"))
             outputDir.set(layout.buildDirectory.dir("generated/assets/oculiData/${variant.name}"))
         }

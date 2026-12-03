@@ -48,6 +48,17 @@ data class MediaCreditEntry(
     val url: String,
 )
 
+data class AudioCreditEntry(
+    val taxonSlug: String,
+    val scientificName: String,
+    val recordId: String,
+    val source: String,
+    val license: String,
+    val author: String,
+    val url: String,
+    val isNc: Boolean,
+)
+
 @Composable
 fun AboutScreen(
     onBack: () -> Unit,
@@ -58,7 +69,8 @@ fun AboutScreen(
 
     val licensesText = remember(ctx) { loadAssetText(ctx, "LICENSES.md") }
     val mediaCredits = remember(ctx) { loadMediaCredits(ctx) }
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Licencias, 1 = Créditos
+    val audioCredits = remember(ctx) { loadAudioCredits(ctx) }
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Licencias, 1 = Fotos, 2 = Audios
 
     Column(
         modifier = Modifier
@@ -109,9 +121,15 @@ fun AboutScreen(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = "${mediaCredits.size} especies con fotografía abierta verificada · Offline-first",
+                    text = "${mediaCredits.size} especies con fotografía abierta verificada · ${audioCredits.size} grabaciones de audio · Offline-first",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.about_nc_audio_notice),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
@@ -123,81 +141,131 @@ fun AboutScreen(
             FilterChip(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                label = { Text(stringResource(R.string.about_tab_licenses)) },
+                label = { Text(stringResource(R.string.about_tab_licenses), maxLines = 1) },
             )
             FilterChip(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                label = { Text("${stringResource(R.string.about_tab_credits)} (${mediaCredits.size})") },
+                label = { Text("${stringResource(R.string.about_tab_credits)} (${mediaCredits.size})", maxLines = 1) },
+            )
+            FilterChip(
+                selected = selectedTab == 2,
+                onClick = { selectedTab = 2 },
+                label = { Text("${stringResource(R.string.about_tab_audio_credits)} (${audioCredits.size})", maxLines = 1) },
             )
         }
 
-        if (selectedTab == 0) {
-            val licenseLines = remember(licensesText) {
-                licensesText.lineSequence()
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() && !it.startsWith("| ---") }
-                    .toList()
-            }
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
-            ) {
-                items(licenseLines) { line ->
-                    val isHeading = line.startsWith("#")
-                    Text(
-                        text = line.trimStart('#', ' '),
-                        style = if (isHeading) {
-                            MaterialTheme.typography.titleSmall
-                        } else {
-                            MaterialTheme.typography.bodySmall
-                        },
-                        color = if (isHeading) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.padding(top = if (isHeading) 8.dp else 0.dp),
-                    )
+        when (selectedTab) {
+            0 -> {
+                val licenseLines = remember(licensesText) {
+                    licensesText.lineSequence()
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() && !it.startsWith("| ---") }
+                        .toList()
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterXs),
+                ) {
+                    items(licenseLines) { line ->
+                        val isHeading = line.startsWith("#")
+                        Text(
+                            text = line.trimStart('#', ' '),
+                            style = if (isHeading) {
+                                MaterialTheme.typography.titleSmall
+                            } else {
+                                MaterialTheme.typography.bodySmall
+                            },
+                            color = if (isHeading) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(top = if (isHeading) 8.dp else 0.dp),
+                        )
+                    }
                 }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
-            ) {
-                items(mediaCredits, key = { it.slug }) { credit ->
-                    Surface(
-                        shape = OculiRadii.Md,
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = cardBorder,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(OculiSpacing.GutterSm),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+            1 -> {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                ) {
+                    items(mediaCredits, key = { it.slug }) { credit ->
+                        Surface(
+                            shape = OculiRadii.Md,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = cardBorder,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(
-                                text = credit.scientificName,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontStyle = FontStyle.Italic,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "${credit.source} · ${credit.license}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                                text = credit.author,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = credit.url,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Column(
+                                modifier = Modifier.padding(OculiSpacing.GutterSm),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = credit.scientificName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontStyle = FontStyle.Italic,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "${credit.source} · ${credit.license}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = credit.author,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = credit.url,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(OculiSpacing.GutterSm),
+                ) {
+                    items(audioCredits, key = { "${it.taxonSlug}:${it.recordId}" }) { credit ->
+                        Surface(
+                            shape = OculiRadii.Md,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = cardBorder,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(OculiSpacing.GutterSm),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = credit.scientificName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontStyle = FontStyle.Italic,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "${credit.recordId} · ${credit.source} · ${credit.license}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = credit.author,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = credit.url,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -226,6 +294,31 @@ private fun loadMediaCredits(context: Context): List<MediaCreditEntry> =
                             license = cols[4],
                             author = cols[5],
                             url = cols[6],
+                        )
+                    } else {
+                        null
+                    }
+                }
+                .toList()
+        }
+    }.getOrElse { emptyList() }
+
+private fun loadAudioCredits(context: Context): List<AudioCreditEntry> =
+    runCatching {
+        context.assets.open("audio_credits.csv").bufferedReader(Charsets.UTF_8).useLines { lines ->
+            lines.drop(1)
+                .mapNotNull { line ->
+                    val cols = parseCsvLine(line)
+                    if (cols.size >= 8) {
+                        AudioCreditEntry(
+                            taxonSlug = cols[0],
+                            scientificName = cols[1],
+                            recordId = cols[2],
+                            source = cols[3],
+                            license = cols[4],
+                            author = cols[5],
+                            url = cols[6],
+                            isNc = cols[7].equals("true", ignoreCase = true),
                         )
                     } else {
                         null
