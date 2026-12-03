@@ -20,6 +20,7 @@ data class ModelManagerState(
     val activeEpMode: ExecutionProviderMode? = null,
     val activeSessionsCount: Int = 0,
     val lastLoadTimeMs: Long = 0L,
+    val lastLoadWasWarm: Boolean = false,
     val totalLoads: Int = 0,
     val totalUnloads: Int = 0,
 )
@@ -43,6 +44,23 @@ class ModelManager(
     private val _state = MutableStateFlow(ModelManagerState())
     val state: StateFlow<ModelManagerState> = _state.asStateFlow()
 
+    /** Preloads [modelId] into RAM in the background so subsequent inference skips cold-start. */
+    suspend fun prewarm(
+        modelId: String,
+        tier: ModelTier,
+        modelPath: String,
+        epMode: ExecutionProviderMode = ExecutionProviderMode.XNNPACK,
+        intraOpThreads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
+    ) {
+        withModel(
+            modelId = modelId,
+            tier = tier,
+            modelPath = modelPath,
+            epMode = epMode,
+            intraOpThreads = intraOpThreads,
+        ) { /* session now warm in RAM */ }
+    }
+
     /**
      * Runs [block] exclusively with the requested model loaded.
      * If a different model/tier/EP is currently loaded, it is closed BEFORE the new one opens.
@@ -51,8 +69,8 @@ class ModelManager(
         modelId: String,
         tier: ModelTier,
         modelPath: String,
-        epMode: ExecutionProviderMode = ExecutionProviderMode.CPU,
-        intraOpThreads: Int = 4,
+        epMode: ExecutionProviderMode = ExecutionProviderMode.XNNPACK,
+        intraOpThreads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
         block: (OrtSessionHandle) -> T,
     ): T = mutex.withLock {
         withContext(dispatcher) {
@@ -86,6 +104,7 @@ class ModelManager(
                         activeEpMode = targetConfig.epMode,
                         activeSessionsCount = 1,
                         lastLoadTimeMs = loadMs,
+                        lastLoadWasWarm = false,
                         totalLoads = _state.value.totalLoads + 1,
                     )
                 } catch (t: Throwable) {
@@ -97,10 +116,16 @@ class ModelManager(
                             activeTier = null,
                             activeEpMode = null,
                             activeSessionsCount = 0,
+                            lastLoadWasWarm = false,
                         )
                     }
                     throw t
                 }
+            } else {
+                _state.value = _state.value.copy(
+                    lastLoadTimeMs = 0L,
+                    lastLoadWasWarm = true,
+                )
             }
 
             val active = requireNotNull(currentSession) { "Expected active session for $modelId" }

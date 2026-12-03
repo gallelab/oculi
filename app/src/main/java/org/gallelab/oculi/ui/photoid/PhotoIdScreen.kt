@@ -208,6 +208,14 @@ fun PhotoIdScreen(
         }
     }
 
+    LaunchedEffect(artifacts.backbonePath, settings.selectedTier, settings.preferredEp) {
+        if (artifacts.backbonePath != null) {
+            withContext(Dispatchers.IO) {
+                app.prewarmVision(settings.selectedTier, settings.preferredEp)
+            }
+        }
+    }
+
     fun captureWithCameraX() {
         val capture = cameraImageCapture ?: run {
             errorMessage = "Cámara inicializando, intenta de nuevo en un segundo."
@@ -238,9 +246,14 @@ fun PhotoIdScreen(
         scope.launch {
             try {
                 val (res, totalMs) = withContext(Dispatchers.Default) {
+                    val tTotal0 = android.os.SystemClock.elapsedRealtime()
                     val obsList = mutableListOf<PhotoObservation>()
-                    var inferMsSum = 0L
+                    var preprocessMsSum = 0L
+                    var ortMsSum = 0L
+                    var loadMsSum = 0L
+                    var wasWarm = true
                     for (photo in selectedPhotos) {
+                        val tPre0 = android.os.SystemClock.elapsedRealtime()
                         val bmp = ClipImagePreprocessor.decodeFromUri(
                             context.contentResolver,
                             photo.uri,
@@ -250,13 +263,20 @@ fun PhotoIdScreen(
                         } finally {
                             bmp.recycle()
                         }
+                        preprocessMsSum += (android.os.SystemClock.elapsedRealtime() - tPre0)
+
                         val embRes = app.visionEncoder.encode(
                             chwTensor = tensor,
                             tier = settings.selectedTier,
                             modelPath = backbone,
                             epMode = settings.preferredEp,
                         )
-                        inferMsSum += embRes.inferenceTimeMs
+                        val mmState = app.modelManager.state.value
+                        if (!mmState.lastLoadWasWarm) {
+                            wasWarm = false
+                            loadMsSum += mmState.lastLoadTimeMs
+                        }
+                        ortMsSum += (embRes.inferenceTimeMs - if (!mmState.lastLoadWasWarm) mmState.lastLoadTimeMs else 0L).coerceAtLeast(0L)
                         obsList.add(
                             PhotoObservation(
                                 embedding = embRes.embedding,
@@ -265,6 +285,7 @@ fun PhotoIdScreen(
                             ),
                         )
                     }
+                    val tHead0 = android.os.SystemClock.elapsedRealtime()
                     val classifier = VisionClassifier(
                         tier = settings.selectedTier,
                         checklist = app.checklistRepository.getAll(),
@@ -272,7 +293,14 @@ fun PhotoIdScreen(
                         textEmbeddings = artifacts.textEmbeddings,
                         thresholds = app.manifestRepository.loadThresholds(),
                     )
-                    classifier.classifyMultiPhoto(obsList) to inferMsSum
+                    val classified = classifier.classifyMultiPhoto(obsList)
+                    val headMs = android.os.SystemClock.elapsedRealtime() - tHead0
+                    val totalElapsed = android.os.SystemClock.elapsedRealtime() - tTotal0
+                    android.util.Log.i(
+                        "OculiPerf",
+                        "vision|warm=$wasWarm|load_ms=$loadMsSum|preprocess_ms=$preprocessMsSum|ort_ms=$ortMsSum|head_ms=$headMs|total_ms=$totalElapsed|photos=${selectedPhotos.size}|ep=${settings.preferredEp.name}",
+                    )
+                    classified to totalElapsed
                 }
                 classification = res
                 lastInferenceMs = totalMs

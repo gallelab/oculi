@@ -17,7 +17,7 @@ private val Context.oculiDataStore: DataStore<Preferences> by preferencesDataSto
 data class UserSettings(
     val onboardingComplete: Boolean = false,
     val selectedTier: ModelTier = ModelTier.BASIC,
-    val preferredEp: ExecutionProviderMode = ExecutionProviderMode.CPU,
+    val preferredEp: ExecutionProviderMode = ExecutionProviderMode.XNNPACK,
     val wifiOnlyDownloads: Boolean = true,
     val nightModeEnabled: Boolean = false,
     val enableFutureSlicePreviews: Boolean = false,

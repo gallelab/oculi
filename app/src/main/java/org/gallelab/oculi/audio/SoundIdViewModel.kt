@@ -56,6 +56,11 @@ class SoundIdViewModel(
     fun refreshAvailability(settings: UserSettings) {
         val resolved = app.resolveAudioArtifacts(settings.selectedTier)
         _uiState.value = _uiState.value.copy(modelsReady = resolved.isReady)
+        if (resolved.isReady) {
+            CoroutineScope(Dispatchers.IO).launch {
+                app.prewarmAudio(settings.selectedTier, settings.preferredEp)
+            }
+        }
     }
 
     fun startListening(scope: CoroutineScope, settings: UserSettings) {
@@ -129,6 +134,7 @@ class SoundIdViewModel(
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
+                    val tDec0 = android.os.SystemClock.elapsedRealtime()
                     val decoded = AudioFileDecoder.decodeFromUri(resolver, uri, uri.toString())
                     val (bands, peakKhz) = PerchAudioPreprocessor.computeSpectrumBands(
                         decoded.samples,
@@ -139,7 +145,13 @@ class SoundIdViewModel(
                         spectrogramColumns = (_uiState.value.spectrogramColumns.drop(1) + bands),
                     )
                     val windows = PerchAudioPreprocessor.preprocess(decoded.samples, decoded.sampleRateHz)
-                    classifyWindowsInternal(windows, settings)
+                    val decodeMs = android.os.SystemClock.elapsedRealtime() - tDec0
+                    val classified = classifyWindowsInternal(windows, settings)
+                    android.util.Log.i(
+                        "OculiPerf",
+                        "audio_file|decode_ms=$decodeMs|ort_ms=${classified.inferenceTimeMs}|windows=${classified.windowCount}|total_ms=${decodeMs + classified.inferenceTimeMs}|ep=${settings.preferredEp.name}",
+                    )
+                    classified
                 }
             }
             result.onSuccess { res ->
@@ -164,8 +176,14 @@ class SoundIdViewModel(
         settings: UserSettings,
     ) {
         if (samples.isEmpty()) return
+        val tPre0 = android.os.SystemClock.elapsedRealtime()
         val windows = PerchAudioPreprocessor.preprocess(samples, sampleRate)
+        val preMs = android.os.SystemClock.elapsedRealtime() - tPre0
         val res = runCatching { classifyWindowsInternal(windows, settings) }.getOrNull() ?: return
+        android.util.Log.i(
+            "OculiPerf",
+            "audio_live|preprocess_ms=$preMs|ort_ms=${res.inferenceTimeMs}|windows=${res.windowCount}|total_ms=${preMs + res.inferenceTimeMs}|ep=${settings.preferredEp.name}",
+        )
         mergeDetections(res)
         _uiState.value = _uiState.value.copy(
             lastInferenceMs = res.inferenceTimeMs,
@@ -190,7 +208,15 @@ class SoundIdViewModel(
             audioProbes = resolved.audioProbes,
             thresholds = app.manifestRepository.loadThresholds(),
         )
-        return classifier.classifyWindows(windows)
+        val tCls0 = android.os.SystemClock.elapsedRealtime()
+        val res = classifier.classifyWindows(windows)
+        val mmState = app.modelManager.state.value
+        val clsTotal = android.os.SystemClock.elapsedRealtime() - tCls0
+        android.util.Log.i(
+            "OculiPerf",
+            "audio_classify|warm=${mmState.lastLoadWasWarm}|load_ms=${if (mmState.lastLoadWasWarm) 0L else mmState.lastLoadTimeMs}|ort_ms=${res.inferenceTimeMs}|total_ms=$clsTotal|windows=${res.windowCount}|ep=${settings.preferredEp.name}",
+        )
+        return res
     }
 
     private fun mergeDetections(res: AudioClassificationResult) {
