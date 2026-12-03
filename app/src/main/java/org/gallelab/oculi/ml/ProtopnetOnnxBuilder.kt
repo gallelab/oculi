@@ -129,7 +129,6 @@ object ProtopnetOnnxBuilder {
     ) {
         val nk = numClasses * numPrototypes
         val epsBytes = floatArrayToLeBytes(floatArrayOf(l2NormEps))
-        val zeroGemmCBytes = ByteArray(nk * 4) // zeros [N*K]
         val shapeNkBytes = longArrayToLeBytes(longArrayOf(numClasses.toLong(), numPrototypes.toLong()))
         val axes1Bytes = longArrayToLeBytes(longArrayOf(1L))
 
@@ -146,12 +145,13 @@ object ProtopnetOnnxBuilder {
             encodeNode("Add", listOf("norm", "eps"), listOf("denom"), "add_eps"),
             encodeNode("Div", listOf("x", "denom"), listOf("x_norm"), "div_norm"),
             encodeNode(
-                "Gemm",
-                listOf("x_norm", "prototypes", "zero_c"),
-                listOf("sim"),
-                "gemm",
-                listOf(encodeIntAttr("transB", 1L)),
+                "Transpose",
+                listOf("prototypes"),
+                listOf("prototypes_t"),
+                "transpose_p",
+                listOf(encodeIntsAttr("perm", longArrayOf(1L, 0L))),
             ),
+            encodeNode("MatMul", listOf("x_norm", "prototypes_t"), listOf("sim"), "matmul"),
             encodeNode(
                 "ReduceMax",
                 listOf("sim"),
@@ -176,7 +176,6 @@ object ProtopnetOnnxBuilder {
 
         val smallInitializers = listOf(
             encodeTensor("eps", 1, longArrayOf(1L), epsBytes),
-            encodeTensor("zero_c", 1, longArrayOf(nk.toLong()), zeroGemmCBytes),
             encodeTensor("shape_nk", 7, longArrayOf(2L), shapeNkBytes),
             encodeTensor("axes_1", 7, longArrayOf(1L), axes1Bytes),
             encodeTensor("proto_weights", 1, longArrayOf(numClasses.toLong(), numPrototypes.toLong()), protoWeightsLeBytes),

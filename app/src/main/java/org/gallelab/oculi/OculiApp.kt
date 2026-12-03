@@ -215,7 +215,7 @@ class OculiApp : Application() {
         if (tier == ModelTier.BASIC && protopnetHead != null && headBin != null) {
             val onnxFile = java.io.File(
                 noBackupFilesDir,
-                "onnx_cache/protopnet_head_${headBin.length()}_${protopnetHead.numClasses}x${protopnetHead.numPrototypes}.onnx",
+                "onnx_cache/protopnet_head_v3_${headBin.length()}_${protopnetHead.numClasses}x${protopnetHead.numPrototypes}.onnx",
             )
             val built = runCatching {
                 if (!onnxFile.exists() || onnxFile.length() == 0L) {
