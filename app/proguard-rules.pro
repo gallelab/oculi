@@ -62,3 +62,5 @@
 -keep class androidx.compose.ui.semantics.** { *; }
 -keep class org.gallelab.oculi.OculiApp { *; }
 -keep class org.gallelab.oculi.MainActivity { *; }
+-keep class org.gallelab.oculi.R$* { *; }
+-keep class org.gallelab.oculi.BuildConfig { *; }
